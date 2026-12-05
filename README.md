@@ -10,8 +10,8 @@ Sound Deck changes only the sound coming out of your PC, the same way a gaming h
 
 | Area | Controls |
 | --- | --- |
-| Quick controls | Footsteps button (Off / Low / Medium / High), Bypass, preset, Master, Enhance, Booms, Footsteps, Voices |
-| Widget | A small always-on-top window with the quick controls, adjustable see-through, for use over a game |
+| Quick controls | Footsteps button (Off / Low / Medium / High), Bypass, mic mute, preset, Master, Enhance, Booms, Footsteps, Voices |
+| Widget | A slim always-on-top strip: Footsteps Off / Low / Med / High, dials for Master, Booms, Steps and Voices, mic mute, Bypass |
 | Panel sizes | Full, Half (main sound controls) or Compact (quick controls only) |
 | Enhance | One knob for clarity, air and width |
 | 3D sound | Shortcut to Windows' built-in spatial sound (Windows Sonic) for 3D positioning in headphones |
@@ -37,6 +37,9 @@ These work while a game has focus.
 | Ctrl+Alt+S | Show or hide the widget |
 | Ctrl+Alt+F | Footsteps button: Off → Low → Medium → High → Off |
 | Ctrl+Alt+B | Bypass on or off |
+| Ctrl+Alt+M | Mute or unmute your microphone |
+
+Dials: drag up or down, or use the mouse wheel; double-click resets to 0. Mic mute uses Windows' own microphone mute, so it works in Discord and game chat.
 
 The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned on top of other windows. It shows over games running in **borderless** or **windowed** mode. Exclusive fullscreen hides every other window. It's an ordinary window, not something injected into the game.
 

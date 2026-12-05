@@ -437,6 +437,104 @@ def watcher():
                 apply(new)
 
 
+# ---------- microphone mute (Windows Core Audio, no extra installs) ----------
+
+_DEMO_MIC = {"muted": False}
+
+
+def _mic_endpoints():
+    """Yield IAudioEndpointVolume pointers for the default recording devices
+    (the normal one and the communications one, which can differ)."""
+    import ctypes
+    from ctypes import wintypes, POINTER, c_void_p, byref
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16), ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+    def guid(text):
+        g = GUID()
+        ctypes.oledll.ole32.CLSIDFromString(ctypes.c_wchar_p(text), byref(g))
+        return g
+
+    def call(obj, idx, argtypes=(), *args, restype=ctypes.HRESULT):
+        vt = ctypes.cast(obj, POINTER(POINTER(c_void_p)))[0]
+        proto = ctypes.WINFUNCTYPE(restype, c_void_p, *argtypes)
+        return proto(vt[idx])(obj, *args)
+
+    def release(obj):
+        call(obj, 2, restype=ctypes.c_ulong)
+
+    ole = ctypes.oledll.ole32
+    try:
+        ole.CoInitialize(None)
+    except OSError:
+        pass
+    enum = c_void_p()
+    ole.CoCreateInstance(byref(guid("{BCDE0395-E52F-467C-8E3D-C4579291692E}")), None, 23,
+                         byref(guid("{A95664D2-9614-4F35-A746-DE8DB63617E6}")), byref(enum))
+    seen, out = set(), []
+    for role in (0, 2):  # eConsole, eCommunications
+        dev = c_void_p()
+        try:
+            call(enum, 4, (ctypes.c_int, ctypes.c_int, POINTER(c_void_p)), 1, role, byref(dev))  # eCapture
+        except OSError:
+            continue
+        dev_id = ctypes.c_wchar_p()
+        call(dev, 5, (POINTER(ctypes.c_wchar_p),), byref(dev_id))
+        key = dev_id.value
+        ctypes.windll.ole32.CoTaskMemFree(dev_id)
+        if key in seen:
+            release(dev)
+            continue
+        seen.add(key)
+        vol = c_void_p()
+        call(dev, 3, (POINTER(GUID), wintypes.DWORD, c_void_p, POINTER(c_void_p)),
+             byref(guid("{5CDF2C82-841E-4546-9722-0CF74078229A}")), 23, None, byref(vol))
+        release(dev)
+        out.append(vol)
+    release(enum)
+    return out, call, release
+
+
+def mic_muted():
+    if os.name != "nt":
+        return _DEMO_MIC["muted"]
+    import ctypes
+    try:
+        vols, call, release = _mic_endpoints()
+        result = None
+        for v in vols:
+            b = ctypes.c_int()
+            call(v, 15, (ctypes.POINTER(ctypes.c_int),), ctypes.byref(b))  # GetMute
+            result = bool(b.value) if result is None else (result and bool(b.value))
+            release(v)
+        return result
+    except Exception:
+        return None
+
+
+def set_mic_mute(on):
+    if os.name != "nt":
+        _DEMO_MIC["muted"] = bool(on)
+        return True
+    import ctypes
+    try:
+        vols, call, release = _mic_endpoints()
+        for v in vols:
+            call(v, 14, (ctypes.c_int, ctypes.c_void_p), 1 if on else 0, None)  # SetMute
+            release(v)
+        return bool(vols)
+    except Exception as e:
+        print("Mic mute failed:", e)
+        return False
+
+
+def toggle_mic():
+    cur = mic_muted()
+    set_mic_mute(not cur)
+    LAST["rev"] += 1
+
+
 # ---------- always-on-top widget window and hotkeys (Windows) ----------
 
 WIDGET_TITLE = "Sound Deck Widget"
@@ -489,7 +587,7 @@ def widget_alpha(pct, hwnd=None):
 def launch_widget():
     url = f"http://127.0.0.1:{PORT}/#widget"
     w = STATE["widget"]
-    args = f'--app={url} --window-size=300,470 --window-position={int(w.get("x", 40))},{int(w.get("y", 120))}'
+    args = f'--app={url} --window-size=600,150 --window-position={int(w.get("x", 40))},{int(w.get("y", 120))}'
     for browser in ("msedge", "chrome"):
         try:
             subprocess.run(f'start "" {browser} {args}', shell=True, check=True,
@@ -530,11 +628,11 @@ def quick(action):
     apply(new)
 
 
-HOTKEYS = {1: ("S", toggle_widget), 2: ("F", lambda: quick("steps")), 3: ("B", lambda: quick("bypass"))}
+HOTKEYS = {1: ("S", toggle_widget), 2: ("F", lambda: quick("steps")), 3: ("B", lambda: quick("bypass")), 4: ("M", toggle_mic)}
 
 
 def hotkey_loop():
-    """Ctrl+Alt+S widget, Ctrl+Alt+F footsteps button, Ctrl+Alt+B bypass. Work while a game has focus."""
+    """Ctrl+Alt+S widget, F footsteps, B bypass, M mic mute. Work while a game has focus."""
     if os.name != "nt":
         return
     import ctypes
@@ -583,10 +681,11 @@ class H(BaseHTTPRequestHandler):
                 "addons": addon_files(), "text": text, "curve": cv,
                 "freqs": [round(f, 1) for f in CURVE_FREQS], "headroom": head,
                 "error": LAST["error"], "written": LAST["written"], "auto": LAST["auto"],
-                "rev": LAST["rev"], "stepNames": STEP_NAMES, "windows": os.name == "nt"})
+                "rev": LAST["rev"], "stepNames": STEP_NAMES, "windows": os.name == "nt",
+                "micMuted": mic_muted()})
         if self.path == "/api/status":
             return self.send(200, {"auto": LAST["auto"], "preset": STATE.get("preset"),
-                                   "written": LAST["written"], "rev": LAST["rev"]})
+                                   "written": LAST["written"], "rev": LAST["rev"], "micMuted": mic_muted()})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -626,6 +725,13 @@ class H(BaseHTTPRequestHandler):
             text, _, cv, head = build(STATE, addon_files())
             return self.send(200, {"state": STATE, "text": text, "curve": cv, "freqs": [round(f, 1) for f in CURVE_FREQS],
                                    "headroom": head, "error": LAST["error"], "written": LAST["written"], "rev": LAST["rev"]})
+        if self.path == "/api/mic":
+            if "muted" in body:
+                ok = set_mic_mute(bool(body["muted"]))
+            else:
+                toggle_mic()
+                ok = True
+            return self.send(200, {"ok": ok, "micMuted": mic_muted()})
         if self.path == "/api/open-sound-settings":
             if os.name == "nt":
                 os.startfile("ms-settings:sound")
@@ -680,7 +786,7 @@ def main():
     if LAST["error"]:
         print("Could not write the config:", LAST["error"])
         print("Try right-clicking 'Start Sound Deck.bat' and choosing 'Run as administrator'.")
-    print("Hotkeys: Ctrl+Alt+S widget, Ctrl+Alt+F footsteps, Ctrl+Alt+B bypass")
+    print("Hotkeys: Ctrl+Alt+S widget, Ctrl+Alt+F footsteps, Ctrl+Alt+B bypass, Ctrl+Alt+M mic mute")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
         if "--widget" in sys.argv:

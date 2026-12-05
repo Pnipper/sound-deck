@@ -65,6 +65,19 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 .compact main,.widget main{grid-template-columns:minmax(0,1fr);max-width:460px}
 .widget .top{padding:8px 10px;gap:6px}.widget .brand{font-size:13px}.widget .brand small,.widget .top .hide-w{display:none}
 .widget main{padding:8px}.widget .card{padding:10px 12px}.widget .row{grid-template-columns:86px minmax(0,1fr) 58px;padding:2px 0}
+.strip{display:none}
+.widget .top,.widget main{display:none}
+.widget .strip{display:flex;align-items:center;gap:12px;padding:8px 12px;height:100vh;box-sizing:border-box;overflow:hidden}
+.widget body,.widget{background:var(--bg)}
+.seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--panel2);border:1px solid #2a3c4e}
+.seg button{flex:1;height:30px;border:0;border-radius:7px;background:transparent;color:var(--dim);font-weight:600;font-size:12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#04121a}
+.dials{display:flex;gap:2px}
+.dial{display:flex;flex-direction:column;align-items:center;width:60px;cursor:ns-resize;touch-action:none;user-select:none;border-radius:8px}
+.dial span{font-size:11px;color:var(--dim)}
+.sbtn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #2a3c4e;background:var(--panel2);cursor:pointer;font-size:12px;font-weight:600}
+.sbtn.mic{display:flex;align-items:center;justify-content:center;gap:6px}.sbtn.mic.on{background:var(--bad);border-color:var(--bad);color:#1a0606}
+.sbtn.byp{border-color:var(--amb);color:var(--amb);background:transparent}.sbtn.byp.on{background:var(--amb);color:#04121a}
 .widget .wonly{display:block}.widget .qhint{display:none}.widget .status:not(:has(.err)){display:none}.wonly{display:none}
 @media(max-width:600px){.row{grid-template-columns:96px minmax(0,1fr) 56px}.eq input{height:130px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -83,15 +96,21 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 <div class="status" id="status" role="status" aria-live="polite">Connecting…</div>
 </header>
 
+<div class="strip" id="strip">
+<div style="display:flex;flex-direction:column;gap:6px;width:190px;flex:none"><span style="font:600 11px 'Segoe UI',sans-serif;letter-spacing:.14em;color:var(--acc)">FOOTSTEPS</span><div class="seg" id="seg" role="group" aria-label="Footsteps boost"></div></div>
+<div class="dials" id="dials"></div>
+<div style="display:grid;grid-template-columns:auto auto;gap:6px;margin-left:auto"><button class="sbtn mic" id="smic" type="button" aria-pressed="false" title="Mute microphone (Ctrl+Alt+M)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path><path class="slash" d="M4 4l16 16" style="display:none"></path></svg><span>Mic</span></button><button class="sbtn byp" id="sbyp" type="button">Bypass</button><span></span><button class="sbtn" id="smore" type="button" aria-label="Open full panel" title="Open full panel">⋯</button></div>
+</div>
+
 <main>
 <section class="card" id="quickCard">
-<h2>Quick controls <span class="hint qhint" style="margin:0;letter-spacing:0;text-transform:none">Ctrl+Alt+F footsteps · Ctrl+Alt+B bypass · Ctrl+Alt+S widget</span></h2>
-<div class="qrow"><select id="qpreset" aria-label="Preset"></select><button class="btn warn" id="bypass" type="button" aria-pressed="false">Bypass</button></div>
+<h2>Quick controls <span class="hint qhint" style="margin:0;letter-spacing:0;text-transform:none">Ctrl+Alt+F footsteps · B bypass · M mic · S widget</span></h2>
+<div class="qrow"><select id="qpreset" aria-label="Preset"></select><button class="btn warn" id="bypass" type="button" aria-pressed="false">Bypass</button><button class="btn sbtn mic" id="qmic" type="button" aria-pressed="false" title="Mute microphone (Ctrl+Alt+M)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path><path class="slash" d="M4 4l16 16" style="display:none"></path></svg><span>Mic</span></button></div>
 <button class="steps" id="steps" type="button"><span class="lv" aria-hidden="true"><i></i><i></i><i></i></span><span id="stepsLabel">Footsteps: Off</span></button>
 <div id="quickRows" style="margin-top:8px"></div>
-<div class="wonly">
-<div class="row"><label for="alpha">See-through</label><input type="range" id="alpha" min="30" max="100" step="2"><span class="val" id="alphaV"></span></div>
-<p class="hint" id="wnote" style="margin:6px 0 0">Ctrl+Alt+S hides or shows this window. Use borderless or windowed mode in your game.</p>
+<div>
+<div class="row"><label for="alpha">Widget see-through</label><input type="range" id="alpha" min="30" max="100" step="2"><span class="val" id="alphaV"></span></div>
+<p class="hint" id="wnote" style="margin:6px 0 0">The widget shows over games in borderless or windowed mode.</p>
 </div>
 </section>
 
@@ -202,6 +221,7 @@ function buildEq(){$('eq').innerHTML=info.eqFreqs.map((f,i)=>`<div><span class="
 
 function paint(){
  document.querySelectorAll('[data-k]').forEach(el=>{const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='range'){el.value=el.dataset.k==='highCut'&&(!v||v>=20000)?20000:(v??0)}else if(document.activeElement!==el)el.value=v??''});
+ paintStrip();paintMic();
  const lv=S.stepBoost||0,sb=$('steps');sb.className='steps l'+lv;$('stepsLabel').textContent='Footsteps: '+(info.stepNames||['Off','Low','Medium','High'])[lv];sb.setAttribute('aria-label','Footsteps boost, '+(info.stepNames||[])[lv]+'. Press to change');
  $('alpha').value=(S.widget||{}).alpha??92;$('alphaV').textContent=$('alpha').value+'%';
  document.querySelectorAll('[data-v]').forEach(el=>{let v=get(el.dataset.v);if(el.dataset.v==='highCut'&&(!v||v>=20000))v=20000;el.textContent=fmt(v??0,el.dataset.u)});
@@ -209,6 +229,30 @@ function paint(){
  $('games').innerHTML=Object.entries(S.games||{}).map(([exe,p],i)=>`<div><input type="text" value="${esc(exe)}" data-gexe="${i}" aria-label="Game exe"><select data-gp="${i}" aria-label="Preset for this game">${[...presets.builtin,...presets.mine].map(n=>`<option ${n===p?'selected':''}>${esc(n)}</option>`).join('')}</select><button class="x" type="button" data-gx="${i}" aria-label="Remove">×</button></div>`).join('');
  $('addons').innerHTML=info.addons.length?info.addons.map(n=>`<div class="sw"><span>${esc(n)}</span><label class="tog"><input type="checkbox" data-addon="${esc(n)}" ${S.addons[n]?'checked':''}><span></span></label></div>`).join(''):'<p class="hint">No add-ons found yet.</p>';
 }
+
+const DIALS=[['master','Master',-30,12],['game.booms','Booms',-15,15],['game.footsteps','Steps',-15,15],['game.voices','Voices',-15,15]];
+const arcPath=f=>{const r=22,cx=30,cy=30,a0=135*Math.PI/180,a1=(135+270*f)*Math.PI/180,large=270*f>180?1:0;const p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+const FULL=arcPath(1);
+function dialSvg(k){const d=DIALS.find(x=>x[0]===k),v=+(get(k)??0),f=Math.max(0.001,(v-d[2])/(d[3]-d[2]));
+ return `<svg width="60" height="52" viewBox="0 0 60 52" aria-hidden="true"><path d="${FULL}" fill="none" stroke="#22313f" stroke-width="5" stroke-linecap="round"/><path d="${arcPath(f)}" fill="none" stroke="#5fe1ff" stroke-width="5" stroke-linecap="round"/><text x="30" y="34" text-anchor="middle" font-size="11" font-weight="600" fill="#dbe7f0">${v>0?'+':''}${Math.round(v*10)/10}</text></svg>`}
+function paintStrip(){
+ $('seg').innerHTML=['Off','Low','Med','High'].map((n,i)=>`<button type="button" data-lvl="${i}" aria-pressed="${(S.stepBoost||0)===i}">${n}</button>`).join('');
+ $('dials').innerHTML=DIALS.map(([k,l,lo,hi])=>`<div class="dial" tabindex="0" role="slider" aria-label="${l}" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${get(k)??0}" data-dial="${k}">${dialSvg(k)}<span>${l}</span></div>`).join('');
+ $('sbyp').classList.toggle('on',!!S.bypass);$('sbyp').setAttribute('aria-pressed',!!S.bypass);
+}
+function setDial(el,v){const k=el.dataset.dial,d=DIALS.find(x=>x[0]===k);v=Math.round(Math.max(d[2],Math.min(d[3],v))*2)/2;if(v===+(get(k)??0))return;set(k,v);
+ S.preset=(S.preset||'').replace(/ \(edited\)$/,'')+' (edited)';el.innerHTML=dialSvg(k)+`<span>${d[1]}</span>`;el.setAttribute('aria-valuenow',v);apply()}
+let drag=null;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-dial]');if(!el)return;el.setPointerCapture(e.pointerId);drag={el,y:e.clientY,v:+(get(el.dataset.dial)??0)}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const d=DIALS.find(x=>x[0]===drag.el.dataset.dial);setDial(drag.el,drag.v+(drag.y-e.clientY)*(d[3]-d[2])/160)});
+document.addEventListener('pointerup',()=>{drag=null});
+document.addEventListener('wheel',e=>{const el=e.target.closest('[data-dial]');if(!el)return;e.preventDefault();setDial(el,+(get(el.dataset.dial)??0)+(e.deltaY<0?.5:-.5))},{passive:false});
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-dial]');if(!el)return;const st={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key];if(st==null)return;e.preventDefault();setDial(el,+(get(el.dataset.dial)??0)+st)});
+document.addEventListener('dblclick',e=>{const el=e.target.closest('[data-dial]');if(el)setDial(el,0)});
+
+let micMuted=null;
+function paintMic(){for(const id of ['smic','qmic']){const b=$(id);if(!b)continue;const on=micMuted===true;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=micMuted===null?'Mic ?':on?'Muted':'Mic';b.querySelector('.slash').style.display=on?'':'none'}}
+async function toggleMic(){const r=await api('/api/mic',{});micMuted=r.micMuted;paintMic()}
 
 function presetList(){const html=`<optgroup label="Built in">${presets.builtin.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`+(presets.mine.length?`<optgroup label="My presets">${presets.mine.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`:'');
  for(const id of ['preset','qpreset']){const sel=$(id);sel.innerHTML=html;sel.value=S.preset;if(sel.value!==S.preset){sel.insertAdjacentHTML('afterbegin',`<option>${esc(S.preset)}</option>`);sel.value=S.preset}}}
@@ -262,6 +306,10 @@ document.addEventListener('click',async e=>{const t=e.target;
 $('bypass').onclick=()=>{S.bypass=!S.bypass;paint();apply(true)};
 const quickAct=async a=>{const r=await api('/api/quick',{action:a});S=r.state;rev=r.rev;paint();show(r)};
 $('steps').onclick=()=>quickAct('steps');
+$('seg').onclick=e=>{const b=e.target.closest('[data-lvl]');if(!b)return;S.stepBoost=+b.dataset.lvl;paint();apply(true)};
+$('smic').onclick=toggleMic;$('qmic').onclick=toggleMic;
+$('sbyp').onclick=()=>{S.bypass=!S.bypass;paint();apply(true)};
+$('smore').onclick=()=>window.open('/', '_blank');
 $('qpreset').onchange=async e=>{const r=await api('/api/preset/load',{name:e.target.value});if(r.state){S=r.state;rev=r.rev;paint();presetList();show(r)}};
 $('openWidget').onclick=()=>api('/api/widget',{toggle:true});
 $('spatial').onclick=async()=>{const r=await api('/api/open-sound-settings',{});if(!r.ok)$('spatial').textContent='Open Settings → Sound on Windows'};
@@ -276,9 +324,9 @@ $('save').onclick=async()=>{const n=$('saveName').value.trim();if(!n)return $('s
 $('del').onclick=async()=>{const n=$('preset').value;if(!presets.mine.includes(n))return;const r=await api('/api/preset/delete',{name:n});presets.mine=r.mine;presetList()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').textContent);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select the text below'}setTimeout(()=>$('copy').textContent='Copy config',1500)};
 
-(async()=>{try{info=await api('/api/state');S=info.state;rev=info.rev;presets={builtin:info.builtin,mine:info.mine};buildEq();presetList();paint();show(info);$('path').textContent='Writing to '+info.configDir}
+(async()=>{try{info=await api('/api/state');S=info.state;rev=info.rev;micMuted=info.micMuted;presets={builtin:info.builtin,mine:info.mine};buildEq();presetList();paint();show(info);$('path').textContent='Writing to '+info.configDir}
  catch(e){$('status').innerHTML='<span class="err">Sound Deck is not running. Start it with Start Sound Deck.bat.</span>'}})();
-setInterval(async()=>{try{const st=await api('/api/status');info.auto=st.auto;if(st.rev!==rev&&Date.now()-touched>1500){const d=await api('/api/state');S=d.state;info=d;rev=d.rev;paint();presetList();show(d)}}catch(e){}},1500);
+setInterval(async()=>{try{const st=await api('/api/status');info.auto=st.auto;if(st.micMuted!==micMuted){micMuted=st.micMuted;paintMic()}if(st.rev!==rev&&!drag&&Date.now()-touched>1500){const d=await api('/api/state');S=d.state;info=d;rev=d.rev;paint();presetList();show(d)}}catch(e){}},1500);
 }
 </script>
 </body>
