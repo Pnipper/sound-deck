@@ -66,7 +66,7 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 .widget .top{padding:8px 10px;gap:6px}.widget .brand{font-size:13px}.widget .brand small,.widget .top .hide-w{display:none}
 .widget main{padding:8px}.widget .card{padding:10px 12px}.widget .row{grid-template-columns:86px minmax(0,1fr) 58px;padding:2px 0}
 .strip{display:none}
-.widget .top,.widget main{display:none}
+.widget .top,.widget main,.widget footer.credit{display:none}
 .widget .strip{display:flex;align-items:center;gap:12px;padding:8px 12px;height:100vh;box-sizing:border-box;overflow:hidden}
 .widget body,.widget{background:var(--bg)}
 .seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--panel2);border:1px solid #2a3c4e}
@@ -76,6 +76,9 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 .dial{display:flex;flex-direction:column;align-items:center;width:60px;cursor:ns-resize;touch-action:none;user-select:none;border-radius:8px}
 .dial span{font-size:11px;color:var(--dim)}
 .sbtn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #2a3c4e;background:var(--panel2);cursor:pointer;font-size:12px;font-weight:600}
+.mark{font-size:11px;color:#5d7284;text-decoration:none}.mark:hover{color:var(--acc)}
+footer.credit{max-width:1500px;margin:0 auto;padding:0 20px 28px;text-align:center}
+.compact footer.credit{max-width:460px}
 .sbtn.mic{display:flex;align-items:center;justify-content:center;gap:6px}.sbtn.mic.on{background:var(--bad);border-color:var(--bad);color:#1a0606}
 .sbtn.byp{border-color:var(--amb);color:var(--amb);background:transparent}.sbtn.byp.on{background:var(--amb);color:#04121a}
 .widget .wonly{display:block}.widget .qhint{display:none}.widget .status:not(:has(.err)){display:none}.wonly{display:none}
@@ -97,7 +100,7 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 </header>
 
 <div class="strip" id="strip">
-<div style="display:flex;flex-direction:column;gap:6px;width:190px;flex:none"><span style="font:600 11px 'Segoe UI',sans-serif;letter-spacing:.14em;color:var(--acc)">FOOTSTEPS</span><div class="seg" id="seg" role="group" aria-label="Footsteps boost"></div></div>
+<div style="display:flex;flex-direction:column;gap:6px;width:190px;flex:none"><span style="font:600 11px 'Segoe UI',sans-serif;letter-spacing:.14em;color:var(--acc)">FOOTSTEPS</span><div class="seg" id="seg" role="group" aria-label="Footsteps boost"></div><a class="mark" href="https://github.com/Pnipper/sound-deck" target="_blank" rel="noopener">Sound Deck by Pnipper</a></div>
 <div class="dials" id="dials"></div>
 <div style="display:grid;grid-template-columns:auto auto;gap:6px;margin-left:auto"><button class="sbtn mic" id="smic" type="button" aria-pressed="false" title="Mute microphone (Ctrl+Alt+M)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path><path class="slash" d="M4 4l16 16" style="display:none"></path></svg><span>Mic</span></button><button class="sbtn byp" id="sbyp" type="button">Bypass</button><span></span><button class="sbtn" id="smore" type="button" aria-label="Open full panel" title="Open full panel">⋯</button></div>
 </div>
@@ -195,6 +198,7 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 <pre id="text"></pre>
 </section>
 </main>
+<footer class="credit"><a class="mark" href="https://github.com/Pnipper/sound-deck" target="_blank" rel="noopener">Sound Deck · made by Pnipper · github.com/Pnipper/sound-deck</a></footer>
 
 <script>
 {

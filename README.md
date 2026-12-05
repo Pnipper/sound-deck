@@ -26,6 +26,7 @@ Sound Deck changes only the sound coming out of your PC, the same way a gaming h
 | Game auto-switch | Loads a preset while a game's .exe is running |
 | Add-ons | Switch extra Equalizer APO files on and off, such as a limiter for loud bangs |
 | Advanced | Your own Equalizer APO lines, and a live view of the exact file being written |
+| Credit | "Sound Deck by Pnipper" on the widget and panel, linking here |
 | Bypass | Instantly compare against untouched sound |
 
 ## Hotkeys
