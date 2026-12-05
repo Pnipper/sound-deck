@@ -343,6 +343,32 @@ def addon_files():
         return []
 
 
+def write_config(text):
+    """Write sounddeck.txt in place. Equalizer APO keeps reading the file, so
+    Windows refuses to swap in a replacement; overwriting it works, and a busy
+    file usually frees up within a moment, so retry briefly."""
+    path = os.path.join(CONFIG_DIR, OUT_NAME)
+    data = text.encode("utf-8")
+    err = None
+    for attempt in range(8):
+        try:
+            with open(path, "r+b" if os.path.exists(path) else "wb") as fh:
+                fh.write(data)
+                fh.truncate()
+            err = None
+            break
+        except OSError as e:
+            err = str(e)
+            time.sleep(0.05 * (attempt + 1))
+    tmp = path + ".tmp"  # left behind by older versions
+    if os.path.exists(tmp):
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+    return err
+
+
 LOCK = threading.Lock()
 STATE = merge(json.load(open(STATE_FILE)) if os.path.exists(STATE_FILE) else {})
 LAST = {"error": None, "written": None, "auto": None, "rev": 0}
@@ -355,14 +381,9 @@ def apply(state):
         text, filters, cv, head = build(STATE, addon_files())
         err = ensure_include()
         if not err:
-            try:
-                tmp = os.path.join(CONFIG_DIR, OUT_NAME + ".tmp")
-                with open(tmp, "w", encoding="utf-8") as fh:
-                    fh.write(text)
-                os.replace(tmp, os.path.join(CONFIG_DIR, OUT_NAME))
+            err = write_config(text)
+            if not err:
                 LAST["written"] = time.strftime("%H:%M:%S")
-            except OSError as e:
-                err = str(e)
         LAST["error"] = err
         LAST["rev"] += 1
         try:
