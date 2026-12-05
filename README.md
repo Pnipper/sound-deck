@@ -11,23 +11,22 @@ Sound Deck changes only the sound coming out of your PC, the same way a gaming h
 | Area | Controls |
 | --- | --- |
 | Quick controls | Footsteps button (Off / Low / Medium / High), Bypass, mic mute, preset, Master, Enhance, Booms, Footsteps, Voices |
-| Widget | A slim always-on-top strip: Footsteps Off / Low / Med / High, dials for Master, Booms, Steps, Voices and See-through, mic mute, Bypass |
-| Panel sizes | Full, Half (main sound controls) or Compact (quick controls only) |
-| Enhance | One knob for clarity, air and width |
-| 3D sound | Shortcut to Windows' built-in spatial sound (Windows Sonic) for 3D positioning in headphones |
+| Widget | A slim always-on-top strip: Footsteps Off / Low / Med / High, dials for Master, Booms, Steps, Voices and See-through, a mini analyzer, mic mute, Bypass, and ⋯ to open the full panel. It remembers where you put it. |
+| Analyzer | Live LED-style spectrum with peak caps, left/right level meters with peak hold, peak and RMS readouts, clip light |
 | Game sound | Booms (explosions, engines), Impact (footstep body), Voices, Footsteps (detail, reloads), Harshness (gun crack, hiss), Air (distance cues) |
+| Enhance | One knob for clarity, air and width |
 | Master | Level, auto headroom (prevents distortion when you boost) |
 | 10-band equalizer | 31 Hz to 16 kHz |
 | Stereo and space | Width 0 to 200%, balance, headphone blend (crossfeed), mono, swap left and right |
 | Filters and timing | Low cut, high cut, per-side delay |
 | Surround | Center, subwoofer, side and rear levels for 5.1 / 7.1 |
-| Microphone | Level, low cut, body, presence, de-ess |
+| Microphone | Mute; plus level, low cut, body, presence and de-ess when Equalizer APO is installed on the mic |
+| 3D sound | Shortcut to Windows' built-in spatial sound (Windows Sonic) for 3D positioning in headphones |
 | Presets | 8 built in (Competitive FPS, Battle Royale, Story / Cinematic, Night mode, Voice chat focus, Music, Headphone comfort, Flat), plus your own |
 | Game auto-switch | Loads a preset while a game's .exe is running |
+| Panel sizes | Full, Half (main sound controls) or Compact (quick controls only) |
 | Add-ons | Switch extra Equalizer APO files on and off, such as a limiter for loud bangs |
 | Advanced | Your own Equalizer APO lines, and a live view of the exact file being written |
-| Credit | "Sound Deck by Pnipper" on the widget and panel, linking here |
-| Analyzer | Live LED-style spectrum with peak caps, left/right level meters with peak hold, peak and RMS readouts, clip light; a mini version on the widget |
 | Bypass | Instantly compare against untouched sound |
 
 ## Hotkeys
@@ -41,14 +40,14 @@ These work while a game has focus.
 | Ctrl+Alt+B | Bypass on or off |
 | Ctrl+Alt+M | Mute or unmute your microphone |
 
-Dials: drag up or down, or use the mouse wheel; double-click resets to 0. Mic mute uses Windows' own microphone mute, so it works in Discord and game chat.
+Dials: drag up or down, or use the mouse wheel; double-click resets them (See-through goes back to fully solid). Mic mute uses Windows' own microphone mute, so it works in Discord and game chat.
 
 The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned on top of other windows. It shows over games running in **borderless** or **windowed** mode. Exclusive fullscreen hides every other window. It's an ordinary window, not something injected into the game.
 
 ## Install
 
-1. **Install Equalizer APO** from [sourceforge.net/projects/equalizerapo](https://sourceforge.net/projects/equalizerapo/). In the Configurator that opens at the end, tick your headphones or speakers.
-   - **Bluetooth headphones show up twice**: as "Headphones" (music and games) and "Headset … Hands-Free" (calls). Tick the **Headphones** one, or both. If Sound Deck changes nothing, this is almost always why; open **Equalizer APO Device Selector** from the Start menu to fix it. Tick your microphone too if you want the mic controls. Restart your PC when it asks.
+1. **Install Equalizer APO** from [sourceforge.net/projects/equalizerapo](https://sourceforge.net/projects/equalizerapo/). In the Configurator that opens at the end, tick your headphones or speakers. Tick your microphone too if you want the mic sound controls (mic mute works either way). Restart your PC when it asks.
+   - **Bluetooth headphones show up twice**: as "Headphones" (music and games) and "Headset … Hands-Free" (calls). Tick the **Headphones** one, or both. If Sound Deck changes nothing, this is almost always why: open **Equalizer APO Device Selector** from the Start menu to fix it.
 2. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"** during setup.
 3. **Download Sound Deck**: the green **Code** button on this page → **Download ZIP**, then unzip it anywhere, for example Documents.
 4. **Double-click `Start Sound Deck.bat`.** The panel opens in your browser.
@@ -82,11 +81,15 @@ Delete the `Include: sounddeck.txt` line from `config.txt`, or restore `config.b
 | File | What it is |
 | --- | --- |
 | `Start Sound Deck.bat` | Double-click to start |
-| `sounddeck.py` | The local server and config writer (Python standard library only) |
+| `sounddeck.py` | The local server and config writer |
 | `ui.html` | The panel |
-| `analyzer.py` | Live spectrum and level meter |
+| `analyzer.py` | Live spectrum and level meter (uses PyAudioWPatch and numpy when installed) |
 | `addon-examples/` | Example add-ons and how to set up a loud-bang limiter |
 | `state.json`, `my-presets.json` | Your settings and presets, created on first use |
+
+## Made by
+
+Sound Deck is made by [Pnipper](https://github.com/Pnipper). A small credit on the widget and panel links back here.
 
 ## License
 

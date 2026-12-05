@@ -4,8 +4,10 @@ Runs a small web server on this PC only (127.0.0.1) and opens the panel in your
 browser. Every change is written to Equalizer APO's config folder as
 sounddeck.txt, which config.txt includes. Equalizer APO applies it instantly.
 
-Python standard library only. Windows for real use; on other systems it runs in
-demo mode and writes to ./demo-config so the panel can still be tried.
+Python standard library for everything except the analyzer's spectrum, which
+uses PyAudioWPatch and numpy when installed (Start Sound Deck.bat installs them).
+Windows for real use; on other systems it runs in demo mode and writes to
+./demo-config so the panel can still be tried.
 """
 import json
 import math
@@ -445,7 +447,7 @@ _DEMO_MIC = {"muted": False}
 
 
 def _mic_endpoints():
-    """Yield IAudioEndpointVolume pointers for the default recording devices
+    """Return IAudioEndpointVolume pointers for the default recording devices
     (the normal one and the communications one, which can differ)."""
     import ctypes
     from ctypes import wintypes, POINTER, c_void_p, byref
