@@ -54,6 +54,8 @@ The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned 
    - The first time, it installs two free add-ons for the analyzer (PyAudioWPatch and numpy) with pip. If that fails, everything else still works and the analyzer shows levels only.
    - If Windows asks for administrator permission, say yes. Equalizer APO's settings live in Program Files, and writing there sometimes needs it.
 
+5. **Optional: double-click `Create Desktop Shortcut.bat`.** It puts a **Sound Deck** shortcut with the Sound Deck logo on your desktop, so you can start it from there. The black window starts minimised.
+
 Keep the black window open while you use the panel; closing it stops the panel. Your sound settings stay applied either way.
 
 ## How it works
@@ -81,6 +83,8 @@ Delete the `Include: sounddeck.txt` line from `config.txt`, or restore `config.b
 | File | What it is |
 | --- | --- |
 | `Start Sound Deck.bat` | Double-click to start |
+| `Create Desktop Shortcut.bat` | Adds a Sound Deck shortcut with the logo to your desktop |
+| `sounddeck.ico`, `icon.png` | The Sound Deck logo |
 | `sounddeck.py` | The local server and config writer |
 | `ui.html` | The panel |
 | `analyzer.py` | Live spectrum and level meter (uses PyAudioWPatch and numpy when installed) |

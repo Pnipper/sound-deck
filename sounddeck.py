@@ -721,6 +721,12 @@ class H(BaseHTTPRequestHandler):
             return self.send(403, {"error": "local only"})
         if self.path in ("/", "/index.html"):
             return self.send(200, open(UI_FILE, "rb").read(), "text/html; charset=utf-8")
+        if self.path in ("/icon.png", "/favicon.ico"):
+            name, ctype = ("icon.png", "image/png") if self.path == "/icon.png" else ("sounddeck.ico", "image/x-icon")
+            try:
+                return self.send(200, open(os.path.join(HERE, name), "rb").read(), ctype)
+            except OSError:
+                return self.send(404, {"error": "no icon"})
         if self.path == "/api/state":
             text, _, cv, head = build(STATE, addon_files())
             return self.send(200, {
