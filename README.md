@@ -11,7 +11,7 @@ Sound Deck changes only the sound coming out of your PC, the same way a gaming h
 | Area | Controls |
 | --- | --- |
 | Quick controls | Footsteps button (Off / Low / Medium / High), Bypass, mic mute, preset, Master, Enhance, Booms, Footsteps, Voices |
-| Widget | A slim always-on-top strip: Footsteps Off / Low / Med / High, dials for Master, Booms, Steps and Voices, mic mute, Bypass |
+| Widget | A slim always-on-top strip: Footsteps Off / Low / Med / High, dials for Master, Booms, Steps, Voices and See-through, mic mute, Bypass |
 | Panel sizes | Full, Half (main sound controls) or Compact (quick controls only) |
 | Enhance | One knob for clarity, air and width |
 | 3D sound | Shortcut to Windows' built-in spatial sound (Windows Sonic) for 3D positioning in headphones |

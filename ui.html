@@ -230,25 +230,28 @@ function paint(){
  $('addons').innerHTML=info.addons.length?info.addons.map(n=>`<div class="sw"><span>${esc(n)}</span><label class="tog"><input type="checkbox" data-addon="${esc(n)}" ${S.addons[n]?'checked':''}><span></span></label></div>`).join(''):'<p class="hint">No add-ons found yet.</p>';
 }
 
-const DIALS=[['master','Master',-30,12],['game.booms','Booms',-15,15],['game.footsteps','Steps',-15,15],['game.voices','Voices',-15,15]];
+const DIALS=[['master','Master',-30,12],['game.booms','Booms',-15,15],['game.footsteps','Steps',-15,15],['game.voices','Voices',-15,15],['widget.alpha','See-thru',30,100]];
 const arcPath=f=>{const r=22,cx=30,cy=30,a0=135*Math.PI/180,a1=(135+270*f)*Math.PI/180,large=270*f>180?1:0;const p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
 const FULL=arcPath(1);
-function dialSvg(k){const d=DIALS.find(x=>x[0]===k),v=+(get(k)??0),f=Math.max(0.001,(v-d[2])/(d[3]-d[2]));
- return `<svg width="60" height="52" viewBox="0 0 60 52" aria-hidden="true"><path d="${FULL}" fill="none" stroke="#22313f" stroke-width="5" stroke-linecap="round"/><path d="${arcPath(f)}" fill="none" stroke="#5fe1ff" stroke-width="5" stroke-linecap="round"/><text x="30" y="34" text-anchor="middle" font-size="11" font-weight="600" fill="#dbe7f0">${v>0?'+':''}${Math.round(v*10)/10}</text></svg>`}
+const dialVal=k=>k==='widget.alpha'?+((S.widget||{}).alpha??92):+(get(k)??0);
+function dialSvg(k){const d=DIALS.find(x=>x[0]===k),v=dialVal(k),f=Math.max(0.001,(v-d[2])/(d[3]-d[2])),alpha=k==='widget.alpha';
+ return `<svg width="60" height="52" viewBox="0 0 60 52" aria-hidden="true"><path d="${FULL}" fill="none" stroke="#22313f" stroke-width="5" stroke-linecap="round"/><path d="${arcPath(f)}" fill="none" stroke="#5fe1ff" stroke-width="5" stroke-linecap="round"/><text x="30" y="34" text-anchor="middle" font-size="11" font-weight="600" fill="#dbe7f0">${alpha?Math.round(v)+'%':(v>0?'+':'')+Math.round(v*10)/10}</text></svg>`}
 function paintStrip(){
  $('seg').innerHTML=['Off','Low','Med','High'].map((n,i)=>`<button type="button" data-lvl="${i}" aria-pressed="${(S.stepBoost||0)===i}">${n}</button>`).join('');
- $('dials').innerHTML=DIALS.map(([k,l,lo,hi])=>`<div class="dial" tabindex="0" role="slider" aria-label="${l}" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${get(k)??0}" data-dial="${k}">${dialSvg(k)}<span>${l}</span></div>`).join('');
+ $('dials').innerHTML=DIALS.map(([k,l,lo,hi])=>`<div class="dial" tabindex="0" role="slider" aria-label="${l}" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${dialVal(k)}" data-dial="${k}">${dialSvg(k)}<span>${l}</span></div>`).join('');
  $('sbyp').classList.toggle('on',!!S.bypass);$('sbyp').setAttribute('aria-pressed',!!S.bypass);
 }
-function setDial(el,v){const k=el.dataset.dial,d=DIALS.find(x=>x[0]===k);v=Math.round(Math.max(d[2],Math.min(d[3],v))*2)/2;if(v===+(get(k)??0))return;set(k,v);
+function setDial(el,v){const k=el.dataset.dial,d=DIALS.find(x=>x[0]===k);
+ if(k==='widget.alpha'){v=Math.round(Math.max(30,Math.min(100,v)));if(v===dialVal(k))return;S.widget.alpha=v;el.innerHTML=dialSvg(k)+`<span>${d[1]}</span>`;el.setAttribute('aria-valuenow',v);$('alpha').value=v;$('alphaV').textContent=v+'%';clearTimeout(window.at);window.at=setTimeout(()=>api('/api/widget',{alpha:v}),80);return}
+ v=Math.round(Math.max(d[2],Math.min(d[3],v))*2)/2;if(v===+(get(k)??0))return;set(k,v);
  S.preset=(S.preset||'').replace(/ \(edited\)$/,'')+' (edited)';el.innerHTML=dialSvg(k)+`<span>${d[1]}</span>`;el.setAttribute('aria-valuenow',v);apply()}
 let drag=null;
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-dial]');if(!el)return;el.setPointerCapture(e.pointerId);drag={el,y:e.clientY,v:+(get(el.dataset.dial)??0)}});
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-dial]');if(!el)return;el.setPointerCapture(e.pointerId);drag={el,y:e.clientY,v:dialVal(el.dataset.dial)}});
 document.addEventListener('pointermove',e=>{if(!drag)return;const d=DIALS.find(x=>x[0]===drag.el.dataset.dial);setDial(drag.el,drag.v+(drag.y-e.clientY)*(d[3]-d[2])/160)});
 document.addEventListener('pointerup',()=>{drag=null});
-document.addEventListener('wheel',e=>{const el=e.target.closest('[data-dial]');if(!el)return;e.preventDefault();setDial(el,+(get(el.dataset.dial)??0)+(e.deltaY<0?.5:-.5))},{passive:false});
-document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-dial]');if(!el)return;const st={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key];if(st==null)return;e.preventDefault();setDial(el,+(get(el.dataset.dial)??0)+st)});
-document.addEventListener('dblclick',e=>{const el=e.target.closest('[data-dial]');if(el)setDial(el,0)});
+document.addEventListener('wheel',e=>{const el=e.target.closest('[data-dial]');if(!el)return;e.preventDefault();const st=el.dataset.dial==='widget.alpha'?4:.5;setDial(el,dialVal(el.dataset.dial)+(e.deltaY<0?st:-st))},{passive:false});
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-dial]');if(!el)return;const st={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key];if(st==null)return;e.preventDefault();setDial(el,dialVal(el.dataset.dial)+st*(el.dataset.dial==='widget.alpha'?8:1))});
+document.addEventListener('dblclick',e=>{const el=e.target.closest('[data-dial]');if(el)setDial(el,el.dataset.dial==='widget.alpha'?100:0)});
 
 let micMuted=null;
 function paintMic(){for(const id of ['smic','qmic']){const b=$(id);if(!b)continue;const on=micMuted===true;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=micMuted===null?'Mic ?':on?'Muted':'Mic';b.querySelector('.slash').style.display=on?'':'none'}}
@@ -313,7 +316,7 @@ $('smore').onclick=()=>window.open('/', '_blank');
 $('qpreset').onchange=async e=>{const r=await api('/api/preset/load',{name:e.target.value});if(r.state){S=r.state;rev=r.rev;paint();presetList();show(r)}};
 $('openWidget').onclick=()=>api('/api/widget',{toggle:true});
 $('spatial').onclick=async()=>{const r=await api('/api/open-sound-settings',{});if(!r.ok)$('spatial').textContent='Open Settings → Sound on Windows'};
-$('alpha').oninput=e=>{$('alphaV').textContent=e.target.value+'%';S.widget.alpha=+e.target.value;clearTimeout(window.at);window.at=setTimeout(()=>api('/api/widget',{alpha:+e.target.value}),120)};
+$('alpha').oninput=e=>{$('alphaV').textContent=e.target.value+'%';S.widget.alpha=+e.target.value;paintStrip();clearTimeout(window.at);window.at=setTimeout(()=>api('/api/widget',{alpha:+e.target.value}),120)};
 const setSize=z=>{document.body.classList.remove('half','compact');if(z!=='full')document.body.classList.add(z);document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.size===z));try{localStorage.setItem('sd-size',z)}catch(e){}};
 document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>setSize(b.dataset.size));
 const isWidget=location.hash==='#widget';

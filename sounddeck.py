@@ -585,7 +585,7 @@ def find_widget():
         return None
 
 
-WIDGET_W, WIDGET_H = 600, 150  # outer size: the strip plus the window's title bar
+WIDGET_W, WIDGET_H = 664, 150  # outer size: the strip plus the window's title bar
 
 
 def remember_widget_place(hwnd):
