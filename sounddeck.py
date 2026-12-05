@@ -552,25 +552,68 @@ def _user32():
     u.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
     u.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
     u.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD]
+    u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    u.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    u.IsWindow.argtypes = [wintypes.HWND]
     return u
 
 
 def find_widget():
+    """The widget's window: its title starts with "Sound Deck Widget" (Edge may add to it)."""
     if os.name != "nt":
         return None
     try:
-        return _user32().FindWindowW(None, WIDGET_TITLE)
+        import ctypes
+        from ctypes import wintypes
+        u = _user32()
+        hwnd = u.FindWindowW(None, WIDGET_TITLE)
+        if hwnd:
+            return hwnd
+        found = []
+        proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def each(h, _):
+            buf = ctypes.create_unicode_buffer(256)
+            u.GetWindowTextW(h, buf, 256)
+            if buf.value.startswith(WIDGET_TITLE):
+                found.append(h)
+                return False
+            return True
+        u.EnumWindows(proto(each), 0)
+        return found[0] if found else None
     except Exception:
         return None
 
 
-def pin_widget(hwnd):
-    """Keep the widget above other windows (including borderless games)."""
+WIDGET_W, WIDGET_H = 600, 150  # outer size: the strip plus the window's title bar
+
+
+def remember_widget_place(hwnd):
+    """Save where the person left the widget, so it opens there next time."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r = wintypes.RECT()
+        if _user32().GetWindowRect(hwnd, ctypes.byref(r)) and r.right - r.left > 50:
+            STATE["widget"].update({"x": r.left, "y": r.top})
+            json.dump(STATE, open(STATE_FILE, "w"), indent=1)
+    except Exception:
+        pass
+
+
+def pin_widget(hwnd, place=False):
+    """Keep the widget above other windows (including borderless games).
+    With place=True also set its size and position, since Edge ignores
+    --window-size when it is already running."""
     u = _user32()
     HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW = -1, 0x2, 0x1, 0x40
-    import ctypes
     from ctypes import wintypes
-    u.SetWindowPos(hwnd, wintypes.HWND(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    if place:
+        w = STATE["widget"]
+        u.SetWindowPos(hwnd, wintypes.HWND(HWND_TOPMOST), int(w.get("x", 40)), int(w.get("y", 120)),
+                       WIDGET_W, WIDGET_H, SWP_SHOWWINDOW)
+    else:
+        u.SetWindowPos(hwnd, wintypes.HWND(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
     widget_alpha(STATE["widget"].get("alpha", 92), hwnd)
 
 
@@ -587,7 +630,7 @@ def widget_alpha(pct, hwnd=None):
 def launch_widget():
     url = f"http://127.0.0.1:{PORT}/#widget"
     w = STATE["widget"]
-    args = f'--app={url} --window-size=600,150 --window-position={int(w.get("x", 40))},{int(w.get("y", 120))}'
+    args = f'--app={url} --window-size={WIDGET_W},{WIDGET_H} --window-position={int(w.get("x", 40))},{int(w.get("y", 120))}'
     for browser in ("msedge", "chrome"):
         try:
             subprocess.run(f'start "" {browser} {args}', shell=True, check=True,
@@ -598,7 +641,8 @@ def launch_widget():
             time.sleep(0.25)
             hwnd = find_widget()
             if hwnd:
-                pin_widget(hwnd)
+                time.sleep(0.4)  # let Edge finish its own sizing first
+                pin_widget(hwnd, place=True)
                 return True
     webbrowser.open(url)
     return False
@@ -614,6 +658,7 @@ def toggle_widget():
         return
     u = _user32()
     if u.IsWindowVisible(hwnd):
+        remember_widget_place(hwnd)
         u.ShowWindow(hwnd, 0)  # SW_HIDE
     else:
         pin_widget(hwnd)
