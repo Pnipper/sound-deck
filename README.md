@@ -47,7 +47,8 @@ The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned 
 
 ## Install
 
-1. **Install Equalizer APO** from [sourceforge.net/projects/equalizerapo](https://sourceforge.net/projects/equalizerapo/). In the Configurator that opens at the end, tick your headphones or speakers. Tick your microphone too if you want the mic controls. Restart your PC when it asks.
+1. **Install Equalizer APO** from [sourceforge.net/projects/equalizerapo](https://sourceforge.net/projects/equalizerapo/). In the Configurator that opens at the end, tick your headphones or speakers.
+   - **Bluetooth headphones show up twice**: as "Headphones" (music and games) and "Headset … Hands-Free" (calls). Tick the **Headphones** one, or both. If Sound Deck changes nothing, this is almost always why; open **Equalizer APO Device Selector** from the Start menu to fix it. Tick your microphone too if you want the mic controls. Restart your PC when it asks.
 2. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"** during setup.
 3. **Download Sound Deck**: the green **Code** button on this page → **Download ZIP**, then unzip it anywhere, for example Documents.
 4. **Double-click `Start Sound Deck.bat`.** The panel opens in your browser.
