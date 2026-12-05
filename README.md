@@ -49,7 +49,7 @@ The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned 
 1. **Install Equalizer APO** from [sourceforge.net/projects/equalizerapo](https://sourceforge.net/projects/equalizerapo/). In the Configurator that opens at the end, tick your headphones or speakers. Tick your microphone too if you want the mic sound controls (mic mute works either way). Restart your PC when it asks.
    - **Bluetooth headphones show up twice**: as "Headphones" (music and games) and "Headset … Hands-Free" (calls). Tick the **Headphones** one, or both. If Sound Deck changes nothing, this is almost always why: open **Equalizer APO Device Selector** from the Start menu to fix it.
 2. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"** during setup.
-3. **Download Sound Deck**: get **SoundDeck.zip** from the [latest release](https://github.com/Pnipper/sound-deck/releases/latest), then right-click it → **Extract All...** into a folder you'll keep, for example Documents.
+3. **Download Sound Deck**: get **Sound-Deck-…-Windows.zip** (under **Assets**) from the [latest release](https://github.com/Pnipper/sound-deck/releases/latest), then right-click it → **Extract All...** into a folder you'll keep, for example Documents.
 4. **Double-click `Start Sound Deck.bat`.** The panel opens in your browser.
    - The first time, it installs two free add-ons for the analyzer (PyAudioWPatch and numpy) with pip. If that fails, everything else still works and the analyzer shows levels only.
    - If Windows asks for administrator permission, say yes. Equalizer APO's settings live in Program Files, and writing there sometimes needs it.
