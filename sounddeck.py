@@ -19,6 +19,8 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import analyzer
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_FILE = os.path.join(HERE, "state.json")
 PRESETS_FILE = os.path.join(HERE, "my-presets.json")
@@ -585,7 +587,7 @@ def find_widget():
         return None
 
 
-WIDGET_W, WIDGET_H = 664, 150  # outer size: the strip plus the window's title bar
+WIDGET_W, WIDGET_H = 800, 150  # outer size: the strip plus the window's title bar
 
 
 def remember_widget_place(hwnd):
@@ -728,6 +730,20 @@ class H(BaseHTTPRequestHandler):
                 "error": LAST["error"], "written": LAST["written"], "auto": LAST["auto"],
                 "rev": LAST["rev"], "stepNames": STEP_NAMES, "windows": os.name == "nt",
                 "micMuted": mic_muted()})
+        if self.path == "/api/meter":
+            # Server-sent events: about 25 analyzer frames a second while a panel is open.
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                while True:
+                    analyzer.touch()
+                    self.wfile.write(b"data: " + json.dumps(analyzer.snapshot()).encode() + b"\n\n")
+                    self.wfile.flush()
+                    time.sleep(0.04)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                return
         if self.path == "/api/status":
             return self.send(200, {"auto": LAST["auto"], "preset": STATE.get("preset"),
                                    "written": LAST["written"], "rev": LAST["rev"], "micMuted": mic_muted()})
@@ -825,6 +841,7 @@ def main():
         return
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=hotkey_loop, daemon=True).start()
+    analyzer.start()
     url = f"http://127.0.0.1:{PORT}/"
     print(f"Sound Deck running at {url}")
     print(f"Writing to: {os.path.join(CONFIG_DIR, OUT_NAME)}")

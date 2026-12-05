@@ -17,6 +17,12 @@ if not defined PY (
   goto :end
 )
 echo Using Python: %PY%
+"%PY%" -c "import pyaudiowpatch, numpy" >nul 2>&1
+if errorlevel 1 (
+  echo Installing the analyzer add-ons ^(one time only, about a minute^)...
+  "%PY%" -m pip install --user --disable-pip-version-check --quiet --only-binary=:all: PyAudioWPatch numpy
+  if errorlevel 1 echo Could not install them. Sound Deck still works; the analyzer will show levels only.
+)
 "%PY%" sounddeck.py %*
 :end
 pause

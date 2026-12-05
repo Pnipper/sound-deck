@@ -76,6 +76,14 @@ textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
 .dial{display:flex;flex-direction:column;align-items:center;width:60px;cursor:ns-resize;touch-action:none;user-select:none;border-radius:8px}
 .dial span{font-size:11px;color:var(--dim)}
 .sbtn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #2a3c4e;background:var(--panel2);cursor:pointer;font-size:12px;font-weight:600}
+.an{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:14px;align-items:stretch}
+.an canvas{width:100%;display:block}
+.an .spec{height:230px}.an .lvl{height:230px}
+.readout{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:8px;flex-wrap:wrap;gap:4px 14px}
+.readout b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.cliplamp{padding:1px 8px;border-radius:4px;background:#22313f;color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.08em}
+.cliplamp.on{background:var(--bad);color:#1a0606}
+.mini{width:112px;height:64px;flex:none;display:block}
 .mark{font-size:11px;color:#5d7284;text-decoration:none}.mark:hover{color:var(--acc)}
 footer.credit{max-width:1500px;margin:0 auto;padding:0 20px 28px;text-align:center}
 .compact footer.credit{max-width:460px}
@@ -102,6 +110,7 @@ footer.credit{max-width:1500px;margin:0 auto;padding:0 20px 28px;text-align:cent
 <div class="strip" id="strip">
 <div style="display:flex;flex-direction:column;gap:6px;width:190px;flex:none"><span style="font:600 11px 'Segoe UI',sans-serif;letter-spacing:.14em;color:var(--acc)">FOOTSTEPS</span><div class="seg" id="seg" role="group" aria-label="Footsteps boost"></div><a class="mark" href="https://github.com/Pnipper/sound-deck" target="_blank" rel="noopener">Sound Deck by Pnipper</a></div>
 <div class="dials" id="dials"></div>
+<canvas class="mini" id="mini" aria-label="Mini analyzer"></canvas>
 <div style="display:grid;grid-template-columns:auto auto;gap:6px;margin-left:auto"><button class="sbtn mic" id="smic" type="button" aria-pressed="false" title="Mute microphone (Ctrl+Alt+M)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path><path class="slash" d="M4 4l16 16" style="display:none"></path></svg><span>Mic</span></button><button class="sbtn byp" id="sbyp" type="button">Bypass</button><span></span><button class="sbtn" id="smore" type="button" aria-label="Open full panel" title="Open full panel">⋯</button></div>
 </div>
 
@@ -120,6 +129,12 @@ footer.credit{max-width:1500px;margin:0 auto;padding:0 20px 28px;text-align:cent
 <section class="card wide half-only">
 <h2>Response <span id="headroom" style="color:var(--dim);letter-spacing:0;text-transform:none"></span></h2>
 <div class="graph"><svg id="graph" aria-label="Combined frequency response"></svg></div>
+</section>
+
+<section class="card wide half-only">
+<h2>Analyzer <span class="cliplamp" id="clip">CLIP</span></h2>
+<div class="an"><canvas class="spec" id="spec" aria-label="Live spectrum analyzer"></canvas><canvas class="lvl" id="lvl" aria-label="Left and right levels"></canvas></div>
+<div class="readout"><span>Peak L <b id="pl">–</b> R <b id="pr">–</b> dB</span><span>RMS L <b id="rl">–</b> R <b id="rrv">–</b> dB</span><span id="src"></span></div>
 </section>
 
 <section class="card half-only">
@@ -261,6 +276,46 @@ let micMuted=null;
 function paintMic(){for(const id of ['smic','qmic']){const b=$(id);if(!b)continue;const on=micMuted===true;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=micMuted===null?'Mic ?':on?'Muted':'Mic';b.querySelector('.slash').style.display=on?'':'none'}}
 async function toggleMic(){const r=await api('/api/mic',{});micMuted=r.micMuted;paintMic()}
 
+// ---------- analyzer ----------
+const FLOOR=-72;let M=null,caps=[],capHold=[],mcaps=[];
+const segColor=d=>d>-6?'#ff5c5c':d>-18?'#f5c542':'#3ddc84';
+function sizeCanvas(c){const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(!r.width)return null;const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return[x,r.width,r.height]}
+function ledBars(x,vals,X0,Y0,W,H,seg,gap,capsArr,holdArr,showCaps){
+ const n=vals.length,bw=W/n,segs=Math.floor(H/(seg+gap));
+ for(let i=0;i<n;i++){const v=Math.max(FLOOR,Math.min(0,vals[i])),lit=Math.round((v-FLOOR)/(-FLOOR)*segs);
+  for(let k=0;k<segs;k++){const d=FLOOR+(k+1)/segs*(-FLOOR);x.fillStyle=k<lit?segColor(d):'#141e28';x.fillRect(X0+i*bw+1,Y0+H-(k+1)*(seg+gap),Math.max(1,bw-2),seg)}
+  if(showCaps){if(capsArr[i]==null||v>=capsArr[i]){capsArr[i]=v;holdArr[i]=18}else if(holdArr[i]>0)holdArr[i]--;else capsArr[i]-=0.9;
+   const c=Math.max(FLOOR,capsArr[i]),cy=Y0+H-((c-FLOOR)/(-FLOOR))*H;x.fillStyle='#e8f6ff';x.fillRect(X0+i*bw+1,cy-2,Math.max(1,bw-2),2)}}
+}
+let lcap=[FLOOR,FLOOR],lhold=[0,0];
+function drawAnalyzer(){
+ if(!M)return;
+ const big=!isWidget&&$('spec').offsetParent;
+ if(big){const s1=sizeCanvas($('spec'));if(s1){const[x,W,H]=s1;x.clearRect(0,0,W,H);const pl=34,pb=18;
+   x.font='10px Segoe UI, sans-serif';x.fillStyle='#5d7284';x.textAlign='right';
+   for(const d of[0,-12,-24,-36,-48,-60,-72]){const y=(H-pb)*(d/FLOOR);x.fillText(d,pl-6,Math.min(H-pb,y+4)+(d===0?6:0))}
+   ledBars(x,M.bands,pl,0,W-pl,H-pb,3,2,caps,capHold,true);
+   x.textAlign='center';const lo=25,hi=18000,lab=W<520?[100,1000,10000]:[50,100,200,500,1000,2000,5000,10000];
+   for(const f of lab){const fx=pl+Math.log(f/lo)/Math.log(hi/lo)*(W-pl);x.fillText(f>=1000?f/1000+'k':f,fx,H-4)}}
+  const s2=sizeCanvas($('lvl'));if(s2){const[x,W,H]=s2;x.clearRect(0,0,W,H);const pb=18,bw=(W-12)/2;
+   [M.l,M.r].forEach((v,i)=>{const segs=Math.floor((H-pb)/5),lit=Math.round((Math.max(FLOOR,v)-FLOOR)/(-FLOOR)*segs);
+    for(let k=0;k<segs;k++){const d=FLOOR+(k+1)/segs*(-FLOOR);x.fillStyle=k<lit?segColor(d):'#141e28';x.fillRect(i*(bw+12),H-pb-(k+1)*5,bw,3)}
+    if(v>=lcap[i]){lcap[i]=v;lhold[i]=30}else if(lhold[i]>0)lhold[i]--;else lcap[i]-=0.6;
+    const cy=H-pb-((Math.max(FLOOR,lcap[i])-FLOOR)/(-FLOOR))*(H-pb);x.fillStyle='#e8f6ff';x.fillRect(i*(bw+12),cy-2,bw,2);
+    x.fillStyle='#8fa3b3';x.font='11px Segoe UI, sans-serif';x.textAlign='center';x.fillText(i?'R':'L',i*(bw+12)+bw/2,H-4)})}
+  $('clip').classList.toggle('on',!!M.clip);
+  const f=v=>v<=FLOOR?'–':v.toFixed(1);$('pl').textContent=f(M.l);$('pr').textContent=f(M.r);$('rl').textContent=f(M.lr);$('rrv').textContent=f(M.rr);
+  $('src').textContent=M.source==='levels only'?'Levels only: spectrum add-on not installed':M.source==='demo'?'Demo data (not on Windows)':M.source==='reconnecting'?'Reconnecting to your audio device…':'';
+ }
+ if(isWidget){const s3=sizeCanvas($('mini'));if(s3){const[x,W,H]=s3;x.clearRect(0,0,W,H);
+   const b=[];for(let i=0;i<M.bands.length;i+=2)b.push(Math.max(M.bands[i],M.bands[i+1]??FLOOR));
+   x.fillStyle='#0c131b';x.fillRect(0,0,W,H);
+   ledBars(x,b,2,2,W-22,H-4,2,1,mcaps,[],false);
+   [M.l,M.r].forEach((v,i)=>{const h=(H-4)*(Math.max(FLOOR,v)-FLOOR)/(-FLOOR);x.fillStyle='#141e28';x.fillRect(W-16+i*8,2,6,H-4);x.fillStyle=M.clip?'#ff5c5c':segColor(v);x.fillRect(W-16+i*8,H-2-h,6,h)})}}
+}
+function startMeter(){try{const es=new EventSource('/api/meter');es.onmessage=e=>{M=JSON.parse(e.data)};es.onerror=()=>{}}catch(e){}
+ const loop=()=>{drawAnalyzer();requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+
 function presetList(){const html=`<optgroup label="Built in">${presets.builtin.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`+(presets.mine.length?`<optgroup label="My presets">${presets.mine.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`:'');
  for(const id of ['preset','qpreset']){const sel=$(id);sel.innerHTML=html;sel.value=S.preset;if(sel.value!==S.preset){sel.insertAdjacentHTML('afterbegin',`<option>${esc(S.preset)}</option>`);sel.value=S.preset}}}
 
@@ -331,7 +386,7 @@ $('save').onclick=async()=>{const n=$('saveName').value.trim();if(!n)return $('s
 $('del').onclick=async()=>{const n=$('preset').value;if(!presets.mine.includes(n))return;const r=await api('/api/preset/delete',{name:n});presets.mine=r.mine;presetList()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').textContent);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select the text below'}setTimeout(()=>$('copy').textContent='Copy config',1500)};
 
-(async()=>{try{info=await api('/api/state');S=info.state;rev=info.rev;micMuted=info.micMuted;presets={builtin:info.builtin,mine:info.mine};buildEq();presetList();paint();show(info);$('path').textContent='Writing to '+info.configDir}
+(async()=>{try{info=await api('/api/state');S=info.state;rev=info.rev;micMuted=info.micMuted;presets={builtin:info.builtin,mine:info.mine};buildEq();presetList();paint();show(info);$('path').textContent='Writing to '+info.configDir;startMeter()}
  catch(e){$('status').innerHTML='<span class="err">Sound Deck is not running. Start it with Start Sound Deck.bat.</span>'}})();
 setInterval(async()=>{try{const st=await api('/api/status');info.auto=st.auto;if(st.micMuted!==micMuted){micMuted=st.micMuted;paintMic()}if(st.rev!==rev&&!drag&&Date.now()-touched>1500){const d=await api('/api/state');S=d.state;info=d;rev=d.rev;paint();presetList();show(d)}}catch(e){}},1500);
 }

@@ -27,6 +27,7 @@ Sound Deck changes only the sound coming out of your PC, the same way a gaming h
 | Add-ons | Switch extra Equalizer APO files on and off, such as a limiter for loud bangs |
 | Advanced | Your own Equalizer APO lines, and a live view of the exact file being written |
 | Credit | "Sound Deck by Pnipper" on the widget and panel, linking here |
+| Analyzer | Live LED-style spectrum with peak caps, left/right level meters with peak hold, peak and RMS readouts, clip light; a mini version on the widget |
 | Bypass | Instantly compare against untouched sound |
 
 ## Hotkeys
@@ -50,6 +51,7 @@ The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned 
 2. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"** during setup.
 3. **Download Sound Deck**: the green **Code** button on this page → **Download ZIP**, then unzip it anywhere, for example Documents.
 4. **Double-click `Start Sound Deck.bat`.** The panel opens in your browser.
+   - The first time, it installs two free add-ons for the analyzer (PyAudioWPatch and numpy) with pip. If that fails, everything else still works and the analyzer shows levels only.
    - If Windows asks for administrator permission, say yes. Equalizer APO's settings live in Program Files, and writing there sometimes needs it.
 
 Keep the black window open while you use the panel; closing it stops the panel. Your sound settings stay applied either way.
@@ -81,6 +83,7 @@ Delete the `Include: sounddeck.txt` line from `config.txt`, or restore `config.b
 | `Start Sound Deck.bat` | Double-click to start |
 | `sounddeck.py` | The local server and config writer (Python standard library only) |
 | `ui.html` | The panel |
+| `analyzer.py` | Live spectrum and level meter |
 | `addon-examples/` | Example add-ons and how to set up a loud-bang limiter |
 | `state.json`, `my-presets.json` | Your settings and presets, created on first use |
 
