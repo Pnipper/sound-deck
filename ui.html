@@ -328,8 +328,8 @@ function show(r){
  $('headroom').textContent=r.headroom?`auto headroom ${r.headroom} dB`:'';
  const st=[`Preset <b>${esc(S.preset||'custom')}</b>`];
  if(info.demo)st.push('<span class="err">Demo mode: not on Windows, writing to a test folder</span>');
- else if(!info.apoFound)st.push('<span class="err">Equalizer APO not found. Install it first (see README)</span>');
- st.push(r.error?`<span class="err">Could not write: ${esc(r.error)}. Run Start Sound Deck.bat again and allow administrator access.</span>`:`<span class="ok">Applied ${esc(r.written||'')}</span>`);
+ if(r.error==='APO_MISSING'||(!info.demo&&!info.apoFound))st.push('<span class="err">One more step: Sound Deck needs the free <b>Equalizer APO</b> to change your sound. <a href="https://sourceforge.net/projects/equalizerapo/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Download Equalizer APO</a>, tick your headphones when it asks, restart your PC, then start Sound Deck again.</span>');
+ else st.push(r.error?`<span class="err">Could not write: ${esc(r.error)}. Run Start Sound Deck.bat again and allow administrator access.</span>`:`<span class="ok">Applied ${esc(r.written||'')}</span>`);
  if(info.auto)st.push(`Auto-switch: ${esc(info.auto)}`);
  $('status').innerHTML=st.join('');
 }

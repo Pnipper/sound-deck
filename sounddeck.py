@@ -383,7 +383,10 @@ def apply(state):
     with LOCK:
         STATE = merge(state)
         text, filters, cv, head = build(STATE, addon_files())
-        err = ensure_include()
+        if not APO_FOUND and os.name == "nt" and "--config-dir" not in sys.argv:
+            err = "APO_MISSING"   # nothing to write to yet; the panel explains how to install it
+        else:
+            err = ensure_include()
         if not err:
             err = write_config(text)
             if not err:
@@ -838,7 +841,7 @@ def relaunch_as_admin():
 
 def main():
     apply(STATE)
-    if LAST["error"] and relaunch_as_admin():
+    if LAST["error"] and LAST["error"] != "APO_MISSING" and relaunch_as_admin():
         print("Asking Windows for permission to write Equalizer APO's config...")
         return
     try:
@@ -853,7 +856,10 @@ def main():
     url = f"http://127.0.0.1:{PORT}/"
     print(f"Sound Deck running at {url}")
     print(f"Writing to: {os.path.join(CONFIG_DIR, OUT_NAME)}")
-    if LAST["error"]:
+    if LAST["error"] == "APO_MISSING":
+        print("Equalizer APO is not installed yet, so Sound Deck can't change any sound.")
+        print("Install it from https://sourceforge.net/projects/equalizerapo/ , tick your headphones, restart the PC, then start Sound Deck again.")
+    elif LAST["error"]:
         print("Could not write the config:", LAST["error"])
         print("Try right-clicking 'Start Sound Deck.bat' and choosing 'Run as administrator'.")
     print("Hotkeys: Ctrl+Alt+S widget, Ctrl+Alt+F footsteps, Ctrl+Alt+B bypass, Ctrl+Alt+M mic mute")
