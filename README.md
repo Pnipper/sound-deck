@@ -1,0 +1,85 @@
+# Sound Deck
+
+A slider panel for game audio on Windows. Turn down explosions, bring out footsteps and voices, tame harsh gunfire, widen or narrow the stereo field, clean up your mic, and switch presets automatically when a game starts.
+
+Sound Deck changes only the sound coming out of your PC, the same way a gaming headset's equalizer does. It never reads, injects into or modifies a game. It writes one settings file for **Equalizer APO**, a free open-source audio processor that works inside Windows' own sound system.
+
+> Some organised tournaments and leagues ban any outside audio software. For normal online play this kind of tool is standard, but check the rules if you play in an official competition.
+
+## What you can change
+
+| Area | Controls |
+| --- | --- |
+| Quick controls | Footsteps button (Off / Low / Medium / High), Bypass, preset, Master, Enhance, Booms, Footsteps, Voices |
+| Widget | A small always-on-top window with the quick controls, adjustable see-through, for use over a game |
+| Panel sizes | Full, Half (main sound controls) or Compact (quick controls only) |
+| Enhance | One knob for clarity, air and width |
+| 3D sound | Shortcut to Windows' built-in spatial sound (Windows Sonic) for 3D positioning in headphones |
+| Game sound | Booms (explosions, engines), Impact (footstep body), Voices, Footsteps (detail, reloads), Harshness (gun crack, hiss), Air (distance cues) |
+| Master | Level, auto headroom (prevents distortion when you boost) |
+| 10-band equalizer | 31 Hz to 16 kHz |
+| Stereo and space | Width 0 to 200%, balance, headphone blend (crossfeed), mono, swap left and right |
+| Filters and timing | Low cut, high cut, per-side delay |
+| Surround | Center, subwoofer, side and rear levels for 5.1 / 7.1 |
+| Microphone | Level, low cut, body, presence, de-ess |
+| Presets | 8 built in (Competitive FPS, Battle Royale, Story / Cinematic, Night mode, Voice chat focus, Music, Headphone comfort, Flat), plus your own |
+| Game auto-switch | Loads a preset while a game's .exe is running |
+| Add-ons | Switch extra Equalizer APO files on and off, such as a limiter for loud bangs |
+| Advanced | Your own Equalizer APO lines, and a live view of the exact file being written |
+| Bypass | Instantly compare against untouched sound |
+
+## Hotkeys
+
+These work while a game has focus.
+
+| Keys | Does |
+| --- | --- |
+| Ctrl+Alt+S | Show or hide the widget |
+| Ctrl+Alt+F | Footsteps button: Off → Low → Medium → High → Off |
+| Ctrl+Alt+B | Bypass on or off |
+
+The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned on top of other windows. It shows over games running in **borderless** or **windowed** mode. Exclusive fullscreen hides every other window. It's an ordinary window, not something injected into the game.
+
+## Install
+
+1. **Install Equalizer APO** from [sourceforge.net/projects/equalizerapo](https://sourceforge.net/projects/equalizerapo/). In the Configurator that opens at the end, tick your headphones or speakers. Tick your microphone too if you want the mic controls. Restart your PC when it asks.
+2. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"** during setup.
+3. **Download Sound Deck**: the green **Code** button on this page → **Download ZIP**, then unzip it anywhere, for example Documents.
+4. **Double-click `Start Sound Deck.bat`.** The panel opens in your browser.
+   - If Windows asks for administrator permission, say yes. Equalizer APO's settings live in Program Files, and writing there sometimes needs it.
+
+Keep the black window open while you use the panel; closing it stops the panel. Your sound settings stay applied either way.
+
+## How it works
+
+- Sound Deck writes `sounddeck.txt` into Equalizer APO's config folder (normally `C:\Program Files\EqualizerAPO\config`).
+- The first time it runs, it backs up your `config.txt` as `config.before-sounddeck.txt` and adds one line to it: `Include: sounddeck.txt`.
+- Equalizer APO applies changes the moment the file is saved, so every slider move is heard straight away.
+- The panel runs only on your PC (`127.0.0.1:8765`) and nothing is sent anywhere.
+
+### Good to know
+
+- Equalizer APO works per device, not per app. A slider changes everything on that output while it's on, so use presets and auto-switch for different games.
+- No outside program can isolate one sound effect inside a game's mix. Sound Deck shapes the frequency ranges where those sounds live.
+- Widths above 100% mix in a little inverted opposite channel. If anything sounds odd, set width back to 100%.
+- There's no "4K" for audio. Sound Deck can't add detail a game never recorded, but Enhance and 3D sound make what's there clearer and easier to place.
+- Auto headroom lowers the overall level by your biggest boost, so stacking boosts (footsteps button, Enhance and sliders) makes everything quieter. Turn your volume up to match.
+- Auto headroom accounts for Sound Deck's own boosts, not for add-ons or custom lines.
+
+## Uninstall or undo
+
+Delete the `Include: sounddeck.txt` line from `config.txt`, or restore `config.before-sounddeck.txt`. Then delete the Sound Deck folder.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `Start Sound Deck.bat` | Double-click to start |
+| `sounddeck.py` | The local server and config writer (Python standard library only) |
+| `ui.html` | The panel |
+| `addon-examples/` | Example add-ons and how to set up a loud-bang limiter |
+| `state.json`, `my-presets.json` | Your settings and presets, created on first use |
+
+## License
+
+MIT

@@ -1,0 +1,3 @@
+# Example add-on: a little extra low end for music and movies.
+# Switch it on or off from Sound Deck's "Device and add-ons" card.
+Filter: ON LSC Fc 80 Hz Gain 3.0 dB Q 0.7

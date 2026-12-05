@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Deck</title>
+<style>
+/* HUD panel in the TARS style: deep space ground, ice-cyan accent, amber for warnings. */
+:root{color-scheme:dark;--bg:#070b10;--panel:#0c131b;--panel2:#101a24;--line:#1c2a38;--ink:#dbe7f0;--dim:#8fa3b3;--acc:#5fe1ff;--amb:#ffb547;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 20px;border-bottom:1px solid var(--line);background:linear-gradient(#0b1219,#070b10)}
+.brand{font:600 18px/1 "Segoe UI",sans-serif;letter-spacing:.14em;color:var(--acc);margin-right:auto}
+.brand small{display:block;font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:4px;font-weight:400}
+.btn{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid #2a3c4e;background:var(--panel2);cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.on{background:var(--acc);color:#04121a;border-color:var(--acc);font-weight:600}
+.btn.warn.on{background:var(--amb);border-color:var(--amb)}
+select,input[type=text],textarea{background:var(--panel2);border:1px solid #2a3c4e;border-radius:8px;padding:7px 10px}
+select{min-height:36px}
+.status{width:100%;font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 18px}
+.status b{color:var(--ink);font-weight:500}.status .err{color:var(--bad)}.status .ok{color:var(--acc)}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card.wide{grid-column:1/-1}
+.card h2{margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);display:flex;justify-content:space-between;align-items:center}
+.card h2 button{font-size:11px;letter-spacing:0;text-transform:none;background:none;border:0;color:var(--dim);cursor:pointer;padding:4px}
+.card h2 button:hover{color:var(--ink)}
+.hint{margin:0 0 10px;color:var(--dim);font-size:12px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;align-items:center;gap:10px;padding:5px 0}
+.row label{color:var(--ink)}.row label small{display:block;color:var(--dim);font-size:11px}
+.val{text-align:right;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;cursor:pointer}
+.eq{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;align-items:end;padding-top:4px}
+.eq div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--dim)}
+.eq input{writing-mode:vertical-lr;direction:rtl;width:28px;height:170px}
+.eq .val{text-align:center;font-size:11px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.sw small{display:block;color:var(--dim);font-size:11px}
+.tog{position:relative;width:44px;height:24px;flex:none}
+.tog input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.tog span{position:absolute;inset:0;border-radius:12px;background:#22313f;transition:.15s}
+.tog span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8fa3b3;transition:.15s}
+.tog input:checked+span{background:var(--acc)}.tog input:checked+span::after{left:23px;background:#04121a}
+.tog input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.graph{position:relative;height:230px}
+.graph svg{position:absolute;inset:0;width:100%;height:100%}
+pre{margin:0;max-height:260px;overflow:auto;background:#060a0e;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 Consolas,monospace;color:#b7c8d6;white-space:pre}
+textarea{width:100%;min-height:90px;font:12px/1.5 Consolas,monospace}
+.games{display:grid;gap:6px;margin:8px 0}
+.games div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;gap:6px}
+.x{min-height:36px;border-radius:8px;border:1px solid #2a3c4e;background:none;cursor:pointer;color:var(--dim)}
+.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sizes{display:inline-flex;border:1px solid #2a3c4e;border-radius:8px;overflow:hidden}
+.sizes button{min-height:36px;padding:0 12px;border:0;background:var(--panel2);cursor:pointer;color:var(--dim)}
+.sizes button[aria-pressed=true]{background:var(--acc);color:#04121a;font-weight:600}
+.steps{width:100%;min-height:64px;border-radius:12px;border:2px solid #2a3c4e;background:var(--panel2);cursor:pointer;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.steps .lv{display:inline-flex;gap:4px}.steps .lv i{width:10px;height:18px;border-radius:3px;background:#22313f}
+.steps.l1,.steps.l2,.steps.l3{border-color:var(--acc);color:var(--acc)}
+.steps.l1 .lv i:nth-child(-n+1),.steps.l2 .lv i:nth-child(-n+2),.steps.l3 .lv i{background:var(--acc)}
+.qrow{display:flex;gap:8px;margin:10px 0}.qrow>*{flex:1}
+.half .full-only,.compact .full-only,.compact .half-only,.widget .full-only,.widget .half-only{display:none!important}
+.compact main,.widget main{grid-template-columns:minmax(0,1fr);max-width:460px}
+.widget .top{padding:8px 10px;gap:6px}.widget .brand{font-size:13px}.widget .brand small,.widget .top .hide-w{display:none}
+.widget main{padding:8px}.widget .card{padding:10px 12px}.widget .row{grid-template-columns:86px minmax(0,1fr) 58px;padding:2px 0}
+.widget .wonly{display:block}.widget .qhint{display:none}.widget .status:not(:has(.err)){display:none}.wonly{display:none}
+@media(max-width:600px){.row{grid-template-columns:96px minmax(0,1fr) 56px}.eq input{height:130px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="brand">SOUND DECK<small>Equalizer APO control panel</small></div>
+<span class="hide-w full-only inline"><select id="preset" aria-label="Preset"></select>
+<button class="btn" id="load" type="button">Load</button>
+<input type="text" id="saveName" placeholder="Save as…" aria-label="New preset name" style="width:140px">
+<button class="btn" id="save" type="button">Save</button>
+<button class="btn" id="del" type="button" title="Delete selected saved preset">Delete</button></span>
+<span class="sizes hide-w" role="group" aria-label="Panel size"><button type="button" data-size="full">Full</button><button type="button" data-size="half">Half</button><button type="button" data-size="compact">Compact</button></span>
+<button class="btn hide-w" id="openWidget" type="button" title="Always-on-top mini panel (Ctrl+Alt+S)">Widget</button>
+<div class="status" id="status" role="status" aria-live="polite">Connecting…</div>
+</header>
+
+<main>
+<section class="card" id="quickCard">
+<h2>Quick controls <span class="hint qhint" style="margin:0;letter-spacing:0;text-transform:none">Ctrl+Alt+F footsteps · Ctrl+Alt+B bypass · Ctrl+Alt+S widget</span></h2>
+<div class="qrow"><select id="qpreset" aria-label="Preset"></select><button class="btn warn" id="bypass" type="button" aria-pressed="false">Bypass</button></div>
+<button class="steps" id="steps" type="button"><span class="lv" aria-hidden="true"><i></i><i></i><i></i></span><span id="stepsLabel">Footsteps: Off</span></button>
+<div id="quickRows" style="margin-top:8px"></div>
+<div class="wonly">
+<div class="row"><label for="alpha">See-through</label><input type="range" id="alpha" min="30" max="100" step="2"><span class="val" id="alphaV"></span></div>
+<p class="hint" id="wnote" style="margin:6px 0 0">Ctrl+Alt+S hides or shows this window. Use borderless or windowed mode in your game.</p>
+</div>
+</section>
+
+<section class="card wide half-only">
+<h2>Response <span id="headroom" style="color:var(--dim);letter-spacing:0;text-transform:none"></span></h2>
+<div class="graph"><svg id="graph" aria-label="Combined frequency response"></svg></div>
+</section>
+
+<section class="card half-only">
+<h2>Game sound <button type="button" data-reset="game">Reset</button></h2>
+<p class="hint">Shapes ranges where these sounds live. Negative turns them down, positive brings them out.</p>
+<div id="gameRows"></div>
+</section>
+
+<section class="card half-only">
+<h2>Master <button type="button" data-reset="master">Reset</button></h2>
+<p class="hint">Overall level and protection against distortion.</p>
+<div id="masterRows"></div>
+<div class="sw"><span>Auto headroom<small>Lowers the level by your biggest boost so nothing clips</small></span><label class="tog"><input type="checkbox" data-k="autoHeadroom"><span></span></label></div>
+</section>
+
+<section class="card wide half-only">
+<h2>10-band equalizer <button type="button" data-reset="eq">Reset</button></h2>
+<div class="eq" id="eq"></div>
+</section>
+
+<section class="card half-only">
+<h2>Stereo and space <button type="button" data-reset="stereo">Reset</button></h2>
+<p class="hint">Width spreads or narrows the sound field; blend eases headphone fatigue.</p>
+<div id="stereoRows"></div>
+<div class="sw"><span>Mono<small>Both ears get the same sound</small></span><label class="tog"><input type="checkbox" data-k="mono"><span></span></label></div>
+<div class="sw"><span>Swap left and right</span><label class="tog"><input type="checkbox" data-k="swap"><span></span></label></div>
+</section>
+
+<section class="card half-only">
+<h2>Filters and timing <button type="button" data-reset="filters">Reset</button></h2>
+<p class="hint">Cut rumble or hiss outright, and line up speakers with a small delay.</p>
+<div id="filterRows"></div>
+</section>
+
+<section class="card full-only">
+<h2>Surround channels <button type="button" data-reset="surround">Reset</button></h2>
+<p class="hint">Only does something when Windows is set to 5.1 or 7.1 output.</p>
+<div id="surroundRows"></div>
+</section>
+
+<section class="card full-only">
+<h2>Microphone <button type="button" data-reset="mic">Reset</button></h2>
+<p class="hint">Cleans up your voice for chat. Equalizer APO must be installed on the mic as well.</p>
+<div class="sw"><span>Process microphone</span><label class="tog"><input type="checkbox" data-k="mic.on"><span></span></label></div>
+<div id="micRows"></div>
+</section>
+
+<section class="card full-only">
+<h2>Game auto-switch</h2>
+<p class="hint">Loads a preset by itself while a game is running. Use the game's .exe name, for example <b>cs2.exe</b>.</p>
+<div class="sw"><span>Auto-switch on</span><label class="tog"><input type="checkbox" data-k="autoSwitch"><span></span></label></div>
+<div class="games" id="games"></div>
+<button class="btn" id="addGame" type="button">Add game</button>
+</section>
+
+<section class="card full-only">
+<h2>Device and add-ons</h2>
+<p class="hint">Device: <b>all</b>, or part of a device name such as <b>Headphones</b>.</p>
+<input type="text" data-k="device" aria-label="Device pattern" style="width:100%">
+<p class="hint" style="margin-top:12px">Add-ons are .txt files in the <b>sounddeck-addons</b> folder, such as a limiter for loud bangs (see README).</p>
+<div id="addons"></div>
+</section>
+
+<section class="card full-only">
+<h2>3D sound</h2>
+<p class="hint">Real 3D positioning in headphones comes from Windows' spatial sound (free, built in), which works alongside Sound Deck. Turn it on in Sound settings: pick your headphones, then Spatial audio → Windows Sonic. Set the game's audio to 7.1 or "headphones" if it has the option.</p>
+<button class="btn" id="spatial" type="button">Open Sound settings</button>
+<p class="hint" style="margin-top:12px">Enhance (in Quick controls) adds clarity, air and width in one knob.</p>
+</section>
+
+<section class="card wide full-only">
+<h2>Advanced</h2>
+<p class="hint">Custom Equalizer APO lines, added after everything else. Then the exact file being written.</p>
+<textarea data-k="custom" aria-label="Custom Equalizer APO lines" placeholder="Filter: ON PK Fc 2500 Hz Gain 2 dB Q 2"></textarea>
+<div class="inline" style="margin:10px 0"><button class="btn" id="copy" type="button">Copy config</button><span class="hint" id="path" style="margin:0"></span></div>
+<pre id="text"></pre>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null,info=null,timer=null,presets={builtin:[],mine:[]};
+
+const GAME=[['booms','Booms','explosions, engines'],['thud','Impact','footstep body, hits'],['voices','Voices','dialogue, chat'],['footsteps','Footsteps','steps, reloads, detail'],['harsh','Harshness','gun crack, hiss'],['air','Air','distance, sparkle']];
+const slider=(k,label,sub,min,max,step,unit)=>`<div class="row"><label for="s-${k}">${label}${sub?`<small>${sub}</small>`:''}</label><input type="range" id="s-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"><span class="val" data-v="${k}" data-u="${unit}"></span></div>`;
+$('gameRows').innerHTML=GAME.map(([k,l,s])=>slider('game.'+k,l,s,-15,15,.5,'dB')).join('');
+$('quickRows').innerHTML=slider('master','Master','',-30,12,.5,'dB').replace('id="s-master"','id="q-master"').replace('for="s-master"','for="q-master"')+slider('enhance','Enhance','clarity, air, width',0,10,.5,'x')+slider('game.booms','Booms','',-15,15,.5,'dB').replace(/s-game\.booms/g,'q-booms')+slider('game.footsteps','Footsteps','',-15,15,.5,'dB').replace(/s-game\.footsteps/g,'q-steps')+slider('game.voices','Voices','',-15,15,.5,'dB').replace(/s-game\.voices/g,'q-voices');
+$('masterRows').innerHTML=slider('master','Level','',-30,12,.5,'dB');
+$('stereoRows').innerHTML=slider('width','Width','0 mono · 200 extra wide',0,200,5,'%')+slider('balance','Balance','left · right',-100,100,5,'bal')+slider('blend','Blend','crossfeed for headphones',0,50,1,'%');
+$('filterRows').innerHTML=slider('lowCut','Low cut','removes rumble below',0,300,5,'hz0')+slider('highCut','High cut','removes hiss above',1000,20000,250,'hzhi')+slider('delayL','Delay left','',0,20,.1,'ms')+slider('delayR','Delay right','',0,20,.1,'ms');
+$('surroundRows').innerHTML=[['C','Center'],['LFE','Subwoofer'],['SL','Side left'],['SR','Side right'],['RL','Rear left'],['RR','Rear right']].map(([k,l])=>slider('surround.'+k,l,'',-30,12,.5,'dB')).join('');
+$('micRows').innerHTML=slider('mic.gain','Mic level','',-20,20,.5,'dB')+slider('mic.lowCut','Low cut','desk thumps, fans',0,300,5,'hz0')+slider('mic.body','Body','warmth at 200 Hz',-12,12,.5,'dB')+slider('mic.presence','Presence','clarity at 3.5 kHz',-12,12,.5,'dB')+slider('mic.deess','De-ess','sharp S sounds',-12,12,.5,'dB');
+
+const get=k=>k.split('.').reduce((o,p)=>o==null?o:o[p],S);
+const set=(k,v)=>{const ps=k.split('.');let o=S;ps.slice(0,-1).forEach(p=>o=o[p]);o[ps.at(-1)]=v};
+const fmt=(v,u)=>{v=+v;if(u==='dB')return(v>0?'+':'')+v.toFixed(1)+' dB';if(u==='%')return v+'%';if(u==='ms')return v.toFixed(1)+' ms';
+ if(u==='x')return v?v.toFixed(1):'off';if(u==='bal')return v===0?'center':(v<0?'L ':'R ')+Math.abs(v);if(u==='hz0')return v<20?'off':v+' Hz';if(u==='hzhi')return v>=20000?'off':(v/1000).toFixed(v%1000?2:0)+' kHz';return v};
+
+function buildEq(){$('eq').innerHTML=info.eqFreqs.map((f,i)=>`<div><span class="val" data-v="eq.${i}" data-u="dB"></span><input type="range" data-k="eq.${i}" min="-15" max="15" step=".5" aria-label="${f<1000?f+' Hz':f/1000+' kHz'}"><span>${f<1000?f:f/1000+'k'}</span></div>`).join('')}
+
+function paint(){
+ document.querySelectorAll('[data-k]').forEach(el=>{const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='range'){el.value=el.dataset.k==='highCut'&&(!v||v>=20000)?20000:(v??0)}else if(document.activeElement!==el)el.value=v??''});
+ const lv=S.stepBoost||0,sb=$('steps');sb.className='steps l'+lv;$('stepsLabel').textContent='Footsteps: '+(info.stepNames||['Off','Low','Medium','High'])[lv];sb.setAttribute('aria-label','Footsteps boost, '+(info.stepNames||[])[lv]+'. Press to change');
+ $('alpha').value=(S.widget||{}).alpha??92;$('alphaV').textContent=$('alpha').value+'%';
+ document.querySelectorAll('[data-v]').forEach(el=>{let v=get(el.dataset.v);if(el.dataset.v==='highCut'&&(!v||v>=20000))v=20000;el.textContent=fmt(v??0,el.dataset.u)});
+ const b=$('bypass');b.classList.toggle('on',!!S.bypass);b.setAttribute('aria-pressed',!!S.bypass);
+ $('games').innerHTML=Object.entries(S.games||{}).map(([exe,p],i)=>`<div><input type="text" value="${esc(exe)}" data-gexe="${i}" aria-label="Game exe"><select data-gp="${i}" aria-label="Preset for this game">${[...presets.builtin,...presets.mine].map(n=>`<option ${n===p?'selected':''}>${esc(n)}</option>`).join('')}</select><button class="x" type="button" data-gx="${i}" aria-label="Remove">×</button></div>`).join('');
+ $('addons').innerHTML=info.addons.length?info.addons.map(n=>`<div class="sw"><span>${esc(n)}</span><label class="tog"><input type="checkbox" data-addon="${esc(n)}" ${S.addons[n]?'checked':''}><span></span></label></div>`).join(''):'<p class="hint">No add-ons found yet.</p>';
+}
+
+function presetList(){const html=`<optgroup label="Built in">${presets.builtin.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`+(presets.mine.length?`<optgroup label="My presets">${presets.mine.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`:'');
+ for(const id of ['preset','qpreset']){const sel=$(id);sel.innerHTML=html;sel.value=S.preset;if(sel.value!==S.preset){sel.insertAdjacentHTML('afterbegin',`<option>${esc(S.preset)}</option>`);sel.value=S.preset}}}
+
+function show(r){
+ presetList();
+ if(r.text!=null)$('text').textContent=r.text;
+ if(r.curve)draw(r.freqs,r.curve);
+ $('headroom').textContent=r.headroom?`auto headroom ${r.headroom} dB`:'';
+ const st=[`Preset <b>${esc(S.preset||'custom')}</b>`];
+ if(info.demo)st.push('<span class="err">Demo mode: not on Windows, writing to a test folder</span>');
+ else if(!info.apoFound)st.push('<span class="err">Equalizer APO not found. Install it first (see README)</span>');
+ st.push(r.error?`<span class="err">Could not write: ${esc(r.error)}. Run Start Sound Deck.bat again and allow administrator access.</span>`:`<span class="ok">Applied ${esc(r.written||'')}</span>`);
+ if(info.auto)st.push(`Auto-switch: ${esc(info.auto)}`);
+ $('status').innerHTML=st.join('');
+}
+
+function draw(fr,cv){
+ lastCurve=[fr,cv];
+ const s=$('graph'),W=s.clientWidth,H=s.clientHeight,pl=40,pr=12,pt=10,pb=24,lo=Math.log10(20),hi=Math.log10(20000),R=18;
+ const X=f=>pl+(Math.log10(f)-lo)/(hi-lo)*(W-pl-pr),Y=d=>pt+(R-Math.max(-R,Math.min(R,d)))/(2*R)*(H-pt-pb);
+ let g='';[-18,-12,-6,0,6,12,18].forEach(d=>{g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(d)}" y2="${Y(d)}" stroke="${d?'#16222e':'#2c4153'}"/><text x="${pl-6}" y="${Y(d)+4}" fill="#6f8496" font-size="11" text-anchor="end">${d>0?'+':''}${d}</text>`});
+ const ticks=W<520?[100,1000,10000]:[20,50,100,200,500,1000,2000,5000,10000,20000];
+ ticks.forEach(f=>{g+=`<line x1="${X(f)}" x2="${X(f)}" y1="${pt}" y2="${H-pb}" stroke="#16222e"/><text x="${X(f)}" y="${H-6}" fill="#6f8496" font-size="11" text-anchor="middle">${f>=1000?f/1000+'k':f}</text>`});
+ const pts=fr.map((f,i)=>`${X(f).toFixed(1)},${Y(cv[i]).toFixed(1)}`).join(' ');
+ g+=`<polygon points="${pl},${Y(0)} ${pts} ${W-pr},${Y(0)}" fill="#5fe1ff" fill-opacity=".08"/><polyline points="${pts}" fill="none" stroke="${S.bypass?'#ffb547':'#5fe1ff'}" stroke-width="2"/>`;
+ s.innerHTML=g;
+}
+let lastCurve=null;new ResizeObserver(()=>{if(lastCurve)draw(...lastCurve)}).observe($('graph'));
+
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});return r.json()}
+let rev=0,touched=0;
+async function apply(now){touched=Date.now();clearTimeout(timer);const go=async()=>{const r=await api('/api/apply',{state:S});rev=r.rev;show(r)};if(now)return go();timer=setTimeout(go,110)}
+
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;
+ if(k){let v=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;if(k==='highCut'&&v>=20000)v=0;set(k,v);
+  if(el.type==='range'){document.querySelectorAll(`[data-v="${k}"]`).forEach(lab=>lab.textContent=fmt(k==='highCut'&&!v?20000:v,lab.dataset.u));document.querySelectorAll(`[data-k="${k}"]`).forEach(o=>{if(o!==el)o.value=el.value})}
+  if(!['device','custom','autoSwitch'].includes(k)&&!k.startsWith('mic.'))S.preset=(S.preset||'').replace(/ \(edited\)$/,'')+' (edited)';
+  apply();return}
+ if(el.dataset.addon!=null){S.addons[el.dataset.addon]=el.checked;apply();return}
+ if(el.dataset.gexe!=null||el.dataset.gp!=null){const rows=[...$('games').children].map(d=>[d.querySelector('input').value.trim().toLowerCase(),d.querySelector('select').value]);S.games=Object.fromEntries(rows.filter(r=>r[0]));apply()}
+});
+document.addEventListener('click',async e=>{const t=e.target;
+ if(t.dataset.gx!=null){const ent=Object.entries(S.games);ent.splice(+t.dataset.gx,1);S.games=Object.fromEntries(ent);paint();apply();return}
+ if(t.dataset.reset){const flat={game:{booms:0,thud:0,voices:0,footsteps:0,harsh:0,air:0},eq:Array(10).fill(0),master:0};
+  const r=t.dataset.reset;if(r==='game')S.game=flat.game;if(r==='eq')S.eq=flat.eq;if(r==='master'){S.master=0;S.autoHeadroom=true}
+  if(r==='stereo')Object.assign(S,{width:100,balance:0,blend:0,mono:false,swap:false});if(r==='filters')Object.assign(S,{lowCut:0,highCut:0,delayL:0,delayR:0});
+  if(r==='surround')Object.keys(S.surround).forEach(k=>S.surround[k]=0);if(r==='mic')Object.assign(S.mic,{gain:0,lowCut:80,body:0,presence:0,deess:0});
+  paint();apply()}
+});
+$('bypass').onclick=()=>{S.bypass=!S.bypass;paint();apply(true)};
+const quickAct=async a=>{const r=await api('/api/quick',{action:a});S=r.state;rev=r.rev;paint();show(r)};
+$('steps').onclick=()=>quickAct('steps');
+$('qpreset').onchange=async e=>{const r=await api('/api/preset/load',{name:e.target.value});if(r.state){S=r.state;rev=r.rev;paint();presetList();show(r)}};
+$('openWidget').onclick=()=>api('/api/widget',{toggle:true});
+$('spatial').onclick=async()=>{const r=await api('/api/open-sound-settings',{});if(!r.ok)$('spatial').textContent='Open Settings → Sound on Windows'};
+$('alpha').oninput=e=>{$('alphaV').textContent=e.target.value+'%';S.widget.alpha=+e.target.value;clearTimeout(window.at);window.at=setTimeout(()=>api('/api/widget',{alpha:+e.target.value}),120)};
+const setSize=z=>{document.body.classList.remove('half','compact');if(z!=='full')document.body.classList.add(z);document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.size===z));try{localStorage.setItem('sd-size',z)}catch(e){}};
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>setSize(b.dataset.size));
+const isWidget=location.hash==='#widget';
+if(isWidget){document.body.classList.add('widget');document.title='Sound Deck Widget'}else{let z='full';try{z=localStorage.getItem('sd-size')||'full'}catch(e){}setSize(z)}
+$('addGame').onclick=()=>{S.games=S.games||{};S.games['game'+(Object.keys(S.games).length+1)+'.exe']=presets.builtin[1];paint()};
+$('load').onclick=async()=>{const r=await api('/api/preset/load',{name:$('preset').value});if(r.state){S=r.state;rev=r.rev;paint();presetList();show(r)}};
+$('save').onclick=async()=>{const n=$('saveName').value.trim();if(!n)return $('saveName').focus();S.preset=n;const r=await api('/api/preset/save',{name:n,state:S});if(r.mine){presets.mine=r.mine;$('saveName').value='';presetList();apply(true)}else $('status').insertAdjacentHTML('beforeend',`<span class="err">${esc(r.error)}</span>`)};
+$('del').onclick=async()=>{const n=$('preset').value;if(!presets.mine.includes(n))return;const r=await api('/api/preset/delete',{name:n});presets.mine=r.mine;presetList()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').textContent);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select the text below'}setTimeout(()=>$('copy').textContent='Copy config',1500)};
+
+(async()=>{try{info=await api('/api/state');S=info.state;rev=info.rev;presets={builtin:info.builtin,mine:info.mine};buildEq();presetList();paint();show(info);$('path').textContent='Writing to '+info.configDir}
+ catch(e){$('status').innerHTML='<span class="err">Sound Deck is not running. Start it with Start Sound Deck.bat.</span>'}})();
+setInterval(async()=>{try{const st=await api('/api/status');info.auto=st.auto;if(st.rev!==rev&&Date.now()-touched>1500){const d=await api('/api/state');S=d.state;info=d;rev=d.rev;paint();presetList();show(d)}}catch(e){}},1500);
+}
+</script>
+</body>
+</html>
