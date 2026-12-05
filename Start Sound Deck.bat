@@ -1,11 +1,22 @@
 @echo off
 title Sound Deck
 cd /d "%~dp0"
-where py >/dev/null 2>&1 && (py -3 sounddeck.py %* & goto :end)
-python --version >/dev/null 2>&1 && (python sounddeck.py %* & goto :end)
-echo.
-echo Python 3 is not installed.
-echo Get it from https://www.python.org/downloads/ and tick "Add python.exe to PATH" during setup.
-echo.
+if not exist "sounddeck.py" (
+  echo The Sound Deck files are not here. Unzip the download first ^(right-click the ZIP, Extract All^),
+  echo then run Start Sound Deck.bat from the unzipped folder.
+  goto :end
+)
+set "PY="
+rem 1. Look for a real python.exe in the usual install folders.
+for /d %%D in ("%LocalAppData%\Python\pythoncore-3*" "%LocalAppData%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "%ProgramFiles%\Python\Python3*" "C:\Python3*") do if exist "%%~D\python.exe" set "PY=%%~D\python.exe"
+rem 2. Otherwise use python or py from PATH, skipping the Microsoft Store placeholder.
+if not defined PY for %%P in (python.exe py.exe) do if not defined PY for /f "delims=" %%X in ('where %%P 2^>nul ^| findstr /v /i "WindowsApps"') do if not defined PY set "PY=%%X"
+if not defined PY (
+  echo Could not find Python 3.
+  echo Install it from https://www.python.org/downloads/ and tick "Add python.exe to PATH".
+  goto :end
+)
+echo Using Python: %PY%
+"%PY%" sounddeck.py %*
 :end
 pause
