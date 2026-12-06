@@ -26,6 +26,37 @@ if not exist "sounddeck.py" (
   goto :end
 )
 
+call :findpy
+if defined PY goto :checkpy
+rem Python's install manager is installed but no Python yet? It installs Python with one command.
+set "PYMGR="
+for /f "delims=" %%X in ('where pymanager.exe 2^>nul') do if not defined PYMGR set "PYMGR=%%X"
+if not defined PYMGR goto :nopy
+echo Python's install manager is here, but Python itself isn't installed yet.
+echo Installing Python now (one time only, a minute or two)...
+"%PYMGR%" install default
+call :findpy
+if defined PY goto :checkpy
+:nopy
+echo Could not find Python 3.
+echo Install it from https://www.python.org/downloads/ then start Sound Deck again.
+echo If you get "Python install manager": run it, then open Terminal and type  py install default
+goto :end
+:checkpy
+"%PY%" -c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)" >nul 2>&1
+if not errorlevel 1 goto :runpy
+echo Found %PY% but it doesn't start. Reinstall Python 3 from https://www.python.org/downloads/
+goto :end
+:runpy
+echo Using Python: %PY%
+"%PY%" sounddeck.py --setup
+"%PY%" sounddeck.py %*
+:end
+pause
+exit /b
+
+rem Finds Python 3 and puts its path in PY.
+:findpy
 set "PY="
 rem 1. A real python.exe in the usual install folders (python.org installer, Python Install Manager, all-users installs).
 for /d %%D in ("%LocalAppData%\Python\pythoncore-3*" "%LocalAppData%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "%ProgramFiles%\Python\Python3*" "C:\Python3*") do if exist "%%~D\python.exe" set "PY=%%~D\python.exe"
@@ -35,24 +66,4 @@ rem 3. Python Install Manager's shortcut, then the py launcher.
 if not defined PY for %%F in ("%LocalAppData%\Python\bin\python.exe" "%LocalAppData%\Programs\Python\Launcher\py.exe" "%SystemRoot%\py.exe") do if not defined PY if exist "%%~F" set "PY=%%~F"
 rem 4. Otherwise python or py from PATH, skipping the Microsoft Store placeholder.
 if not defined PY for %%P in (python.exe py.exe) do if not defined PY for /f "delims=" %%X in ('where %%P 2^>nul ^| findstr /v /i "WindowsApps"') do if not defined PY set "PY=%%X"
-if not defined PY (
-  echo Could not find Python 3.
-  echo Install it from https://www.python.org/downloads/ and tick "Add python.exe to PATH",
-  echo then start Sound Deck again.
-  goto :end
-)
-"%PY%" -c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)" >nul 2>&1
-if errorlevel 1 (
-  echo Found %PY% but it doesn't start. Reinstall Python 3 from https://www.python.org/downloads/
-  goto :end
-)
-echo Using Python: %PY%
-"%PY%" -c "import pyaudiowpatch, numpy" >nul 2>&1
-if errorlevel 1 (
-  echo Installing the analyzer add-ons ^(one time only, about a minute^)...
-  "%PY%" -m pip install --user --disable-pip-version-check --quiet --only-binary=:all: PyAudioWPatch numpy
-  if errorlevel 1 echo Could not install them. Sound Deck still works; the analyzer will show levels only.
-)
-"%PY%" sounddeck.py %*
-:end
-pause
+exit /b

@@ -51,7 +51,9 @@ The widget opens as a small Microsoft Edge (or Chrome) app window and is pinned 
 2. **Install Python 3** from [python.org/downloads](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"** during setup.
 3. **Download Sound Deck**: get **Sound-Deck-…-Windows.zip** (under **Assets**) from the [latest release](https://github.com/Pnipper/sound-deck/releases/latest), then right-click it → **Extract All...** into a folder you'll keep, for example Documents.
 4. **Double-click `Start Sound Deck.bat`.** The panel opens in your browser.
-   - The first time, it installs two free add-ons for the analyzer (PyAudioWPatch and numpy) with pip. If that fails, everything else still works and the analyzer shows levels only.
+   - The first time, it installs two free add-ons for the analyzer (PyAudioWPatch and numpy) into a `lib` folder inside Sound Deck. If that fails, everything else still works and the analyzer shows levels only.
+   - Got the **Python install manager** from python.org instead of Python itself? That's fine: Sound Deck asks it to install Python the first time.
+   - Don't start it from inside the ZIP. Extract it first; Sound Deck tells you if you forget.
    - If Windows asks for administrator permission, say yes. Equalizer APO's settings live in Program Files, and writing there sometimes needs it.
 
 5. **Optional: double-click `Create Desktop Shortcut.bat`.** It puts a **Sound Deck** shortcut with the Sound Deck logo on your desktop, so you can start it from there. The black window starts minimised.
@@ -90,6 +92,7 @@ Delete the `Include: sounddeck.txt` line from `config.txt`, or restore `config.b
 | `analyzer.py` | Live spectrum and level meter (uses PyAudioWPatch and numpy when installed) |
 | `addon-examples/` | Example add-ons and how to set up a loud-bang limiter |
 | `state.json`, `my-presets.json` | Your settings and presets, created on first use |
+| `lib/` | The analyzer add-ons, installed on first use |
 
 ## Made by
 

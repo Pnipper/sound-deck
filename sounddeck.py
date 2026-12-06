@@ -21,9 +21,44 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import analyzer
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+# The analyzer add-ons live next to Sound Deck (lib/py3XX), so they are found however it is started,
+# including the administrator relaunch, and never clash with other Python projects.
+LIB_DIR = os.path.join(HERE, "lib", f"py{sys.version_info[0]}{sys.version_info[1]}")
+if os.path.isdir(LIB_DIR):
+    sys.path.insert(0, LIB_DIR)
+
+
+def setup_addons():
+    """Install PyAudioWPatch and numpy for the analyzer, if they aren't importable yet.
+    Run by Start Sound Deck.bat as `sounddeck.py --setup` before the panel starts."""
+    if os.name != "nt":
+        return 0
+    check = [sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import pyaudiowpatch, numpy", LIB_DIR]
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if subprocess.run(check, capture_output=True, creationflags=flags).returncode == 0:
+        return 0
+    print("Installing the analyzer add-ons (one time only, about a minute)...")
+    os.makedirs(LIB_DIR, exist_ok=True)
+    pip = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--quiet", "--upgrade",
+           "--only-binary=:all:", "--target", LIB_DIR, "PyAudioWPatch", "numpy"]
+    try:
+        subprocess.run(pip, timeout=600)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("pip could not run:", e)
+    if subprocess.run(check, capture_output=True, creationflags=flags).returncode == 0:
+        print("Analyzer add-ons installed.")
+        return 0
+    print("Could not install them. Sound Deck still works; the analyzer will show levels only.")
+    return 1
+
+
+if "--setup" in sys.argv:
+    setup_addons()
+    sys.exit(0)
+
+import analyzer  # noqa: E402  (after LIB_DIR is on the path, so numpy is found)
+
 STATE_FILE = os.path.join(HERE, "state.json")
 PRESETS_FILE = os.path.join(HERE, "my-presets.json")
 UI_FILE = os.path.join(HERE, "ui.html")

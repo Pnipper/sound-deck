@@ -2,3 +2,4 @@ state.json
 my-presets.json
 demo-config/
 __pycache__/
+lib/
