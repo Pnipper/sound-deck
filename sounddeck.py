@@ -542,6 +542,113 @@ def toggle_mic():
     LAST["rev"] += 1
 
 
+# ---------- is Equalizer APO active on the device you're listening to? ----------
+
+APO_CLSID = "{EACD2258-FCAC-4FF4-B36D-419E924A6D79}"   # Equalizer APO's audio-processing object
+_DEV_CACHE = {"t": 0.0, "v": None}
+
+
+def _default_output_id():
+    """Windows' current default playback device id, e.g. {0.0.0.00000000}.{guid}."""
+    import ctypes
+    from ctypes import POINTER, c_void_p, byref
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16), ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+    def guid(text):
+        g = GUID()
+        ctypes.oledll.ole32.CLSIDFromString(ctypes.c_wchar_p(text), byref(g))
+        return g
+
+    def call(obj, idx, argtypes=(), *args, restype=ctypes.HRESULT):
+        vt = ctypes.cast(obj, POINTER(POINTER(c_void_p)))[0]
+        return ctypes.WINFUNCTYPE(restype, c_void_p, *argtypes)(vt[idx])(obj, *args)
+
+    ole = ctypes.oledll.ole32
+    try:
+        ole.CoInitialize(None)
+    except OSError:
+        pass
+    enum, dev = c_void_p(), c_void_p()
+    ole.CoCreateInstance(byref(guid("{BCDE0395-E52F-467C-8E3D-C4579291692E}")), None, 23,
+                         byref(guid("{A95664D2-9614-4F35-A746-DE8DB63617E6}")), byref(enum))
+    try:
+        call(enum, 4, (ctypes.c_int, ctypes.c_int, POINTER(c_void_p)), 0, 0, byref(dev))  # eRender, eConsole
+        dev_id = ctypes.c_wchar_p()
+        call(dev, 5, (POINTER(ctypes.c_wchar_p),), byref(dev_id))
+        out = dev_id.value
+        ctypes.windll.ole32.CoTaskMemFree(dev_id)
+        call(dev, 2, restype=ctypes.c_ulong)
+        return out
+    finally:
+        call(enum, 2, restype=ctypes.c_ulong)
+
+
+def _is_equalizer_apo(clsid):
+    """True if this COM class is implemented by Equalizer APO's DLL."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\Classes\\CLSID\\" + clsid + "\\InprocServer32",
+                            0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            return "equalizerapo" in str(winreg.QueryValueEx(k, "")[0]).lower()
+    except OSError:
+        return False
+
+
+def output_device_status():
+    """{"name": ..., "active": True/False} for the default playback device, or None if unknown.
+    "active" means Equalizer APO is installed on that device (ticked in its Device Selector)."""
+    if os.name != "nt" or not APO_FOUND:
+        return None
+    now = time.time()
+    if now - _DEV_CACHE["t"] < 5:
+        return _DEV_CACHE["v"]
+    result = None
+    try:
+        import winreg
+        dev_id = _default_output_id()
+        endpoint = dev_id.rsplit(".", 1)[-1] if dev_id else None
+        if endpoint:
+            base = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render\\" + endpoint
+            view = winreg.KEY_READ | winreg.KEY_WOW64_64KEY
+            name = ""
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base + r"\Properties", 0, view) as k:
+                    parts = []
+                    for prop in ("{a45c254e-df1c-4efd-8020-67d146a850e0},2", "{b3f8fa53-0004-438e-9003-51a46e139bfc},6"):
+                        try:
+                            parts.append(str(winreg.QueryValueEx(k, prop)[0]))
+                        except OSError:
+                            pass
+                    name = " (".join(parts) + (")" if len(parts) > 1 else "")
+            except OSError:
+                pass
+            active, sysfx_off = False, False
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base + r"\FxProperties", 0, view) as k:
+                    i = 0
+                    while True:
+                        try:
+                            prop, val, _ = winreg.EnumValue(k, i)
+                        except OSError:
+                            break
+                        i += 1
+                        if prop.lower() == "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5" and val == 1:
+                            sysfx_off = True      # Windows "Audio enhancements" switched off
+                        for clsid in re.findall(r"\{[0-9A-Fa-f-]{36}\}", str(val)):
+                            if clsid.upper() == APO_CLSID or _is_equalizer_apo(clsid):
+                                active = True
+            except OSError:
+                pass
+            result = {"name": name or "your current speakers or headphones",
+                      "active": active and not sysfx_off, "enhancementsOff": sysfx_off}
+    except Exception:
+        result = None
+    _DEV_CACHE.update(t=now, v=result)
+    return result
+
+
 # ---------- always-on-top widget window and hotkeys (Windows) ----------
 
 WIDGET_TITLE = "Sound Deck Widget"
@@ -740,7 +847,7 @@ class H(BaseHTTPRequestHandler):
                 "freqs": [round(f, 1) for f in CURVE_FREQS], "headroom": head,
                 "error": LAST["error"], "written": LAST["written"], "auto": LAST["auto"],
                 "rev": LAST["rev"], "stepNames": STEP_NAMES, "windows": os.name == "nt",
-                "micMuted": mic_muted()})
+                "micMuted": mic_muted(), "output": output_device_status()})
         if self.path == "/api/meter":
             # Server-sent events: about 25 analyzer frames a second while a panel is open.
             self.send_response(200)
@@ -862,6 +969,17 @@ def main():
     elif LAST["error"]:
         print("Could not write the config:", LAST["error"])
         print("Try right-clicking 'Start Sound Deck.bat' and choosing 'Run as administrator'.")
+    dev = output_device_status()
+    if dev and not dev["active"]:
+        print()
+        print(f"Heads up: Equalizer APO is not switched on for {dev['name']}, the device Windows is playing through.")
+        print("Sound Deck's sliders won't change anything you hear until it is. To fix it: Start menu > Equalizer APO >")
+        if dev.get("enhancementsOff"):
+            print("Windows has 'Audio enhancements' switched off for it. Settings > System > Sound > that device >")
+            print("turn Audio enhancements on (Device default effects), then start Sound Deck again.")
+        else:
+            print("Device Selector, tick that device, click OK and restart your PC.")
+        print()
     print("Hotkeys: Ctrl+Alt+S widget, Ctrl+Alt+F footsteps, Ctrl+Alt+B bypass, Ctrl+Alt+M mic mute")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)

@@ -330,6 +330,7 @@ function show(r){
  if(info.demo)st.push('<span class="err">Demo mode: not on Windows, writing to a test folder</span>');
  if(r.error==='APO_MISSING'||(!info.demo&&!info.apoFound))st.push('<span class="err">One more step: Sound Deck needs the free <b>Equalizer APO</b> to change your sound. <a href="https://sourceforge.net/projects/equalizerapo/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Download Equalizer APO</a>, tick your headphones when it asks, restart your PC, then start Sound Deck again.</span>');
  else st.push(r.error?`<span class="err">Could not write: ${esc(r.error)}. Run Start Sound Deck.bat again and allow administrator access.</span>`:`<span class="ok">Applied ${esc(r.written||'')}</span>`);
+ const od=info.output;if(od&&!od.active&&info.apoFound&&r.error!=='APO_MISSING')st.push(od.enhancementsOff?`<span class="err">Heads up: Windows has <b>Audio enhancements</b> switched off for <b>${esc(od.name)}</b>, so these sliders won't change what you hear. Open Settings &gt; System &gt; Sound &gt; ${esc(od.name)} and set Audio enhancements to <b>Device default effects</b>.</span>`:`<span class="err">Heads up: Equalizer APO doesn't look switched on for <b>${esc(od.name)}</b>, the device Windows is playing through, so these sliders won't change what you hear. Open <b>Start &gt; Equalizer APO &gt; Device Selector</b>, tick that device, click OK and restart your PC.</span>`);
  if(info.auto)st.push(`Auto-switch: ${esc(info.auto)}`);
  $('status').innerHTML=st.join('');
 }
