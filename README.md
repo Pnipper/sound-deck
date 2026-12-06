@@ -6,6 +6,16 @@ Sound Deck changes only the sound coming out of your PC, the same way a gaming h
 
 > Some organised tournaments and leagues ban any outside audio software. For normal online play this kind of tool is standard, but check the rules if you play in an official competition.
 
+## Screenshots
+
+**The widget**: a slim always-on-top strip for use while you play.
+
+<img src="docs/widget.png" alt="Sound Deck widget: footsteps buttons, dials for Master, Booms, Steps, Voices and See-through, a mini analyzer, Mic and Bypass" width="781">
+
+**The full panel**: quick controls, the response curve, the live analyzer, game sound sliders and the 10-band equalizer.
+
+<img src="docs/panel.png" alt="Sound Deck full panel with quick controls, response curve, analyzer, game sound sliders and equalizer" width="540">
+
 ## What you can change
 
 | Area | Controls |
@@ -93,6 +103,7 @@ Delete the `Include: sounddeck.txt` line from `config.txt`, or restore `config.b
 | `addon-examples/` | Example add-ons and how to set up a loud-bang limiter |
 | `state.json`, `my-presets.json` | Your settings and presets, created on first use |
 | `lib/` | The analyzer add-ons, installed on first use |
+| `docs/` | Screenshots for this page |
 
 ## Made by
 
